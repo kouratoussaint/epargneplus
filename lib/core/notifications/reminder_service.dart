@@ -43,7 +43,7 @@ class ReminderService {
       const AndroidNotificationChannel(
         channelId,
         'Rappels d’épargne',
-        description: 'Rappels locaux des échéances que vous avez planifiées.',
+        description: 'Rappels locaux des versements que vous avez prévus.',
         importance: Importance.defaultImportance,
         sound: RawResourceAndroidNotificationSound('reminder'),
       ),
@@ -89,7 +89,7 @@ class ReminderService {
             android: AndroidNotificationDetails(
               channelId,
               'Rappels d’épargne',
-              channelDescription: 'Rappels locaux des échéances que vous avez planifiées.',
+              channelDescription: 'Rappels locaux des versements que vous avez prévus.',
               importance: Importance.defaultImportance,
               priority: Priority.defaultPriority,
               visibility: NotificationVisibility.private,

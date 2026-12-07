@@ -32,11 +32,8 @@ abstract final class DateFormatFr {
   ];
   static const weekdays = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
 
-  /// 30 juin 2027 (1er pour le premier du mois).
-  static String long(CivilDate d) => '${d.day == 1 ? '1er' : d.day} ${months[d.month - 1]} ${d.year}';
-
-  /// 15 févr. 2027
-  static String short(CivilDate d) => '${d.day} ${monthsShort[d.month - 1]} ${d.year}';
+  // Les dates complètes s'affichent toujours au format JJ/MM/AAAA (décision du porteur du projet) :
+  // utiliser [dmy] ou [dateTime]. Les noms de mois ne servent qu'aux titres de mois du calendrier.
 
   /// mai 2028
   static String monthYear(CivilDate d) => '${months[d.month - 1]} ${d.year}';
@@ -46,9 +43,37 @@ abstract final class DateFormatFr {
     return s[0].toUpperCase() + s.substring(1);
   }
 
-  /// 30/06/2027
+  /// Format de référence de l'application : JJ/MM/AAAA (ex. 30/06/2027).
   static String numeric(CivilDate d) =>
       '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+
+  /// Alias explicite du format de référence.
+  static String dmy(CivilDate d) => numeric(d);
+
+  /// 14:05 (minutes depuis minuit).
+  static String time(int minuteOfDay) =>
+      '${(minuteOfDay ~/ 60).toString().padLeft(2, '0')}:${(minuteOfDay % 60).toString().padLeft(2, '0')}';
+
+  /// 30/06/2027 à 14:05
+  static String dateTime(CivilDate d, int minuteOfDay) => '${numeric(d)} à ${time(minuteOfDay)}';
+
+  /// Date et heure locales d'un instant : 30/06/2027 à 14:05
+  static String instant(DateTime t) {
+    final l = t.toLocal();
+    return dateTime(CivilDate.fromDateTime(l), l.hour * 60 + l.minute);
+  }
+
+  /// 06/2027 (axes de graphiques, périodes).
+  static String monthNumeric(CivilDate d) => '${d.month.toString().padLeft(2, '0')}/${d.year}';
+
+  /// « 14:05 » -> 845 ; null si invalide.
+  static int? parseTime(String hhmm) {
+    final m = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(hhmm.trim());
+    if (m == null) return null;
+    final h = int.parse(m.group(1)!), mi = int.parse(m.group(2)!);
+    if (h > 23 || mi > 59) return null;
+    return h * 60 + mi;
+  }
 
   /// « 40 mois (3 ans et 4 mois) » pour un nombre de mois.
   static String months2(int m) {

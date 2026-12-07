@@ -128,9 +128,9 @@ class _SimulationResultScreenState extends ConsumerState<SimulationResultScreen>
                   _kv(context, 'Épargne initiale', MoneyFormat.format(r.initial, cur)),
                   _kv(context, 'Total des versements prévus', MoneyFormat.format(r.totalContributions, cur)),
                   _kv(context, 'Total à la fin', MoneyFormat.format(r.finalCapital, cur), bold: true),
-                  if (r.lastDate != null) _kv(context, 'Dernière échéance', DateFormatFr.long(r.lastDate!)),
+                  if (r.lastDate != null) _kv(context, 'Dernier versement prévu', DateFormatFr.dmy(r.lastDate!)),
                   if (r.installments.isNotEmpty && r.installments.last.amount != r.periodicAmount)
-                    _kv(context, 'Dernière échéance ajustée', MoneyFormat.format(r.installments.last.amount, cur)),
+                    _kv(context, 'Montant du dernier versement', MoneyFormat.format(r.installments.last.amount, cur)),
                 ],
               ),
             ),
@@ -145,7 +145,7 @@ class _SimulationResultScreenState extends ConsumerState<SimulationResultScreen>
                 animate: motion.animate,
               ),
             SectionTitle(
-              'Échéancier prévisionnel',
+              'Calendrier des versements',
               action: r.installments.length > 6 ? (_all ? 'Réduire' : 'Voir tout') : null,
               onAction: () => setState(() => _all = !_all),
             ),
@@ -155,7 +155,7 @@ class _SimulationResultScreenState extends ConsumerState<SimulationResultScreen>
                 children: [
                   Row(
                     children: [
-                      Expanded(child: Text('Échéance', style: context.text.labelMedium)),
+                      Expanded(child: Text('Date', style: context.text.labelMedium)),
                       Expanded(
                         child: Text('Versement', style: context.text.labelMedium, textAlign: TextAlign.end),
                       ),
@@ -169,7 +169,7 @@ class _SimulationResultScreenState extends ConsumerState<SimulationResultScreen>
                     if (!_all && r.installments.length > 6 && k == 3)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Text('… ${r.installments.length - 5} échéances …', style: context.text.bodySmall),
+                        child: Text('… ${r.installments.length - 5} versements …', style: context.text.bodySmall),
                       ),
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -178,7 +178,7 @@ class _SimulationResultScreenState extends ConsumerState<SimulationResultScreen>
                           children: [
                             Expanded(
                               child: Text(
-                                '${rows[k].sequence}. ${DateFormatFr.short(rows[k].dueDate)}',
+                                '${rows[k].sequence}. ${DateFormatFr.dmy(rows[k].dueDate)}',
                                 style: context.text.bodyMedium,
                               ),
                             ),
@@ -202,7 +202,7 @@ class _SimulationResultScreenState extends ConsumerState<SimulationResultScreen>
                     ),
                   ],
                   if (r.installments.isEmpty)
-                    const Padding(padding: EdgeInsets.all(8), child: Text('Aucune échéance nécessaire.')),
+                    const Padding(padding: EdgeInsets.all(8), child: Text('Aucun versement nécessaire.')),
                 ],
               ),
             ),
@@ -234,7 +234,7 @@ class _SimulationResultScreenState extends ConsumerState<SimulationResultScreen>
                               Text('Scénario ${i + 1} · ${scenarios[i].mode.label}', style: context.text.titleSmall),
                               Text(
                                 '${MoneyFormat.format(scenarios[i].periodicAmount, cur)} ${scenarios[i].input.frequency.perPeriod} · '
-                                '${scenarios[i].lastDate == null ? '—' : 'fin ${DateFormatFr.short(scenarios[i].lastDate!)}'} · '
+                                '${scenarios[i].lastDate == null ? '—' : 'fin ${DateFormatFr.dmy(scenarios[i].lastDate!)}'} · '
                                 'total ${MoneyFormat.format(scenarios[i].finalCapital, cur)}',
                                 style: context.text.bodySmall,
                               ),

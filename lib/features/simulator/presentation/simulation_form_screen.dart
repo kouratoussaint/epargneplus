@@ -97,14 +97,16 @@ class _SimulationFormScreenState extends ConsumerState<SimulationFormScreen> {
       e['periodic'] = 'Le montant par période doit être supérieur à zéro.';
     }
     if (_mode == SimulationMode.capital && p == null) e['periodic'] = 'Indiquez un montant (0 accepté).';
-    if (_mode == SimulationMode.amount && _targetDate == null) e['date'] = 'Choisissez une date cible.';
+    if (_mode == SimulationMode.amount && _targetDate == null) {
+      e['date'] = 'Choisissez la date à laquelle vous voulez atteindre l’objectif.';
+    }
     if (_mode == SimulationMode.capital) {
       if (_capitalByPeriods) {
         final n = int.tryParse(_periods.text.trim());
         if (n == null || n <= 0) e['periods'] = 'Indiquez un nombre de périodes.';
         if (n != null && n > EngineLimits.maxInstallments) e['periods'] = 'Maximum ${EngineLimits.maxInstallments}.';
       } else if (_targetDate == null) {
-        e['date'] = 'Choisissez une date limite.';
+        e['date'] = 'Choisissez jusqu’à quand vous épargnez.';
       }
     }
     return e;
@@ -223,13 +225,14 @@ class _SimulationFormScreenState extends ConsumerState<SimulationFormScreen> {
                           ),
                         ),
                         FieldRow(
-                          label: 'Date de départ',
+                          label: 'Je commence à épargner le',
                           icon: Icons.flag_outlined,
+                          hint: 'Le jour où l’épargne démarre (épargne initiale comprise).',
                           child: DateField(
                             value: _start,
                             first: _today.addDays(-366),
                             last: _today.addDays(3650),
-                            semanticLabel: 'Date de départ',
+                            semanticLabel: 'Début de l’épargne',
                             onChanged: (d) => setState(() {
                               _start = d;
                               _firstDue = null;
@@ -237,13 +240,14 @@ class _SimulationFormScreenState extends ConsumerState<SimulationFormScreen> {
                           ),
                         ),
                         FieldRow(
-                          label: 'Première échéance',
+                          label: '1er versement prévu le',
                           icon: Icons.event_outlined,
+                          hint: 'Les versements suivants tombent à la même date à chaque période.',
                           child: DateField(
                             value: _fd,
                             first: _start,
                             last: _start.addDays(400),
-                            semanticLabel: 'Première échéance',
+                            semanticLabel: 'Premier versement prévu',
                             onChanged: (d) => setState(() => _firstDue = d),
                           ),
                         ),
@@ -253,7 +257,7 @@ class _SimulationFormScreenState extends ConsumerState<SimulationFormScreen> {
                             child: SegmentedButton<bool>(
                               segments: const [
                                 ButtonSegment(value: true, label: Text('Durée en périodes')),
-                                ButtonSegment(value: false, label: Text('Date limite')),
+                                ButtonSegment(value: false, label: Text('Date de fin')),
                               ],
                               selected: {_capitalByPeriods},
                               onSelectionChanged: (v) => setState(() => _capitalByPeriods = v.first),
@@ -272,14 +276,19 @@ class _SimulationFormScreenState extends ConsumerState<SimulationFormScreen> {
                           ),
                         if (_mode == SimulationMode.amount || (_mode == SimulationMode.capital && !_capitalByPeriods))
                           FieldRow(
-                            label: _mode == SimulationMode.amount ? 'Date cible' : 'Date limite',
+                            label: _mode == SimulationMode.amount
+                                ? 'Je veux atteindre mon objectif le'
+                                : 'J’épargne jusqu’au',
                             icon: Icons.calendar_month_outlined,
                             required: true,
+                            hint: _mode == SimulationMode.amount
+                                ? 'Le jour où vous voulez avoir réuni le montant.'
+                                : 'Le dernier versement aura lieu au plus tard à cette date.',
                             child: DateField(
                               value: _targetDate,
                               first: _start,
                               last: _today.addDays(365 * 30),
-                              semanticLabel: 'Date cible',
+                              semanticLabel: _mode == SimulationMode.amount ? 'Date objectif' : 'Date de fin',
                               errorText: touched ? errs['date'] : null,
                               onChanged: (d) => setState(() => _targetDate = d),
                             ),
@@ -302,7 +311,7 @@ class _SimulationFormScreenState extends ConsumerState<SimulationFormScreen> {
                             ),
                             OutlinedButton(
                               onPressed: () => setState(() => _targetDate = _fd),
-                              child: const Text('Reporter la date cible'),
+                              child: const Text('Reporter la date objectif'),
                             ),
                           ],
                         ),
@@ -351,16 +360,16 @@ class _QuickResult extends StatelessWidget {
             : (
                 MoneyFormat.format(r.periodicAmount, currency, withSymbol: false),
                 '${currency.symbol} ${f.perPeriod}',
-                'Pour ${MoneyFormat.format(r.input.target, currency)} d’ici le ${DateFormatFr.long(r.input.targetDate!)}, '
-                    'sur ${r.periods} échéance(s).',
+                'Pour ${MoneyFormat.format(r.input.target, currency)} d’ici le ${DateFormatFr.dmy(r.input.targetDate!)}, '
+                    'en ${r.periods} versement(s).',
               ),
       SimulationMode.duration =>
         r.alreadyReached
             ? ('0', f.unitPlural, 'Votre épargne initiale couvre déjà l’objectif.')
             : (
-                DateFormatFr.monthYearCap(r.lastDate!),
+                DateFormatFr.dmy(r.lastDate!),
                 '',
-                'Atteinte estimée le ${DateFormatFr.long(r.lastDate!)}, soit ${durationLabel(r)}.',
+                'Atteinte estimée le ${DateFormatFr.dmy(r.lastDate!)}, soit ${durationLabel(r)}.',
               ),
       SimulationMode.capital => (
         MoneyFormat.format(r.finalCapital, currency, withSymbol: false),

@@ -15,7 +15,7 @@ class _Page {
 const _pages = [
   _Page(
     'Planifiez vos projets',
-    'Définissez vos objectifs, leur montant et l’échéance que vous souhaitez atteindre.',
+    'Définissez vos objectifs, leur montant et la date à laquelle vous voulez les atteindre.',
     'onb_plan',
   ),
   _Page(

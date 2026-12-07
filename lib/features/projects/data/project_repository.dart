@@ -345,9 +345,15 @@ class ProjectRepository {
     required int amount,
     required CivilDate date,
     required String idempotencyKey,
+    int? minute,
     String? note,
     bool confirmOnReached = true,
   }) async {
+    // Heure de l'opération : fournie par l'écran ; à défaut, l'heure actuelle si l'opération est du jour.
+    final now = clock.now();
+    final nowMinute = now.hour * 60 + now.minute;
+    final at = minute ?? (date == clock.today() ? nowMinute : 12 * 60);
+    if (at < 0 || at >= 1440) throw const ValidationException('Heure invalide.');
     if (type == LedgerType.reversal) throw ArgumentError('utiliser reverseEntry');
     if ((note?.length ?? 0) > 500) throw const ValidationException('La note est limitée à 500 caractères.');
     return db.transaction(() async {
@@ -372,10 +378,11 @@ class ProjectRepository {
         type: type,
         amount: amount,
         effectiveDate: date,
+        effectiveMinute: at,
         createdAt: clock.now().toUtc(),
         note: note?.trim().isEmpty ?? true ? null : note!.trim(),
       );
-      snap.ledger.validateNew(entry, today: clock.today());
+      snap.ledger.validateNew(entry, today: clock.today(), nowMinute: nowMinute);
       await db
           .into(db.ledgerEntries)
           .insert(
@@ -385,6 +392,7 @@ class ProjectRepository {
               type: type.id,
               amountMinor: amount,
               effectiveDate: date.toIso(),
+              effectiveTime: Value(DateFormatFr.time(at)),
               createdAt: entry.createdAt.millisecondsSinceEpoch,
               note: Value(entry.note),
               idempotencyKey: idempotencyKey,
@@ -428,6 +436,7 @@ class ProjectRepository {
               type: LedgerType.reversal.id,
               amountMinor: rev.amount,
               effectiveDate: rev.effectiveDate.toIso(),
+              effectiveTime: Value(DateFormatFr.time(rev.effectiveMinute)),
               createdAt: rev.createdAt.millisecondsSinceEpoch,
               note: Value(note),
               reversesId: Value(entryId),
@@ -690,6 +699,7 @@ class ProjectRepository {
     type: LedgerType.byId(l.type),
     amount: l.amountMinor,
     effectiveDate: CivilDate.parse(l.effectiveDate),
+    effectiveMinute: DateFormatFr.parseTime(l.effectiveTime) ?? 0,
     createdAt: DateTime.fromMillisecondsSinceEpoch(l.createdAt, isUtc: true),
     note: l.note,
     reversesId: l.reversesId,

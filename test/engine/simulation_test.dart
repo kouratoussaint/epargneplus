@@ -121,7 +121,7 @@ void main() {
         throwsA(
           isA<WindowTooShortError>()
               .having((e) => e.firstDue, 'firstDue', d('2027-02-01'))
-              .having((e) => e.message, 'message', contains('premier versement')),
+              .having((e) => e.message, 'message', contains('1er versement')),
         ),
       );
       // Proposition : premier versement immédiat explicite.

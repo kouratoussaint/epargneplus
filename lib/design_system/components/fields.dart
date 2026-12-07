@@ -14,12 +14,16 @@ class FieldRow extends StatelessWidget {
     this.icon,
     this.iconTint,
     this.required = false,
+    this.hint,
   });
   final String label;
   final Widget child;
   final IconData? icon;
   final Color? iconTint;
   final bool required;
+
+  /// Explication courte affichée sous le champ (ex. sens d'une date).
+  final String? hint;
 
   @override
   Widget build(BuildContext context) {
@@ -62,6 +66,11 @@ class FieldRow extends StatelessWidget {
                   ),
                 ),
                 child,
+                if (hint != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4, left: 4),
+                    child: Text(hint!, style: context.text.bodySmall?.copyWith(color: c.textSecondary)),
+                  ),
               ],
             ),
           ),
@@ -212,7 +221,7 @@ class DateField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final text = value == null ? 'Choisir une date' : DateFormatFr.long(value!);
+    final text = value == null ? 'Choisir une date' : DateFormatFr.dmy(value!);
     return Semantics(
       button: true,
       label: '${semanticLabel ?? 'Date'} : $text',
@@ -287,6 +296,50 @@ class ChoiceChips<T> extends StatelessWidget {
             materialTapTargetSize: MaterialTapTargetSize.padded,
           ),
       ],
+    );
+  }
+}
+
+/// Champ heure (24 h) : affichage HH:MM et sélecteur système.
+class TimeField extends StatelessWidget {
+  const TimeField({super.key, required this.minuteOfDay, required this.onChanged, this.errorText, this.semanticLabel});
+  final int minuteOfDay;
+  final ValueChanged<int> onChanged;
+  final String? errorText;
+  final String? semanticLabel;
+
+  Future<void> _pick(BuildContext context) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: minuteOfDay ~/ 60, minute: minuteOfDay % 60),
+      cancelText: 'Annuler',
+      confirmText: 'Valider',
+      helpText: 'Heure de l’opération',
+      builder: (ctx, child) =>
+          MediaQuery(data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true), child: child!),
+    );
+    if (picked != null) onChanged(picked.hour * 60 + picked.minute);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final text = DateFormatFr.time(minuteOfDay);
+    return Semantics(
+      button: true,
+      label: '${semanticLabel ?? 'Heure'} : $text',
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(Radii.field),
+        onTap: () => _pick(context),
+        child: InputDecorator(
+          decoration: InputDecoration(
+            errorText: errorText,
+            suffixIcon: Icon(Icons.schedule_rounded, color: c.primary),
+          ),
+          child: Text(text, style: context.text.titleMedium),
+        ),
+      ),
     );
   }
 }

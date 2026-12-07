@@ -166,3 +166,27 @@ Future<void> systemBack(WidgetTester tester) async {
   await tester.binding.handlePopRoute();
   await settle(tester, rounds: 3);
 }
+
+/// Geste « retour » tel qu'Android 13+ l'envoie (retour prédictif) : début, progression, validation.
+Future<void> gestureBack(WidgetTester tester) async {
+  Future<void> send(String method, [Map<String, Object?>? args]) =>
+      tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        SystemChannels.backGesture.name,
+        SystemChannels.backGesture.codec.encodeMethodCall(MethodCall(method, args)),
+        (_) {},
+      );
+  await send('startBackGesture', {
+    'touchOffset': [4.0, 500.0],
+    'progress': 0.0,
+    'swipeEdge': 0,
+  });
+  await tester.pump(const Duration(milliseconds: 16));
+  await send('updateBackGestureProgress', {
+    'touchOffset': [180.0, 500.0],
+    'progress': 0.6,
+    'swipeEdge': 0,
+  });
+  await tester.pump(const Duration(milliseconds: 16));
+  await send('commitBackGesture');
+  await settle(tester, rounds: 3);
+}

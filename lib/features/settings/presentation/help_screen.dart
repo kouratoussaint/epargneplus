@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../design_system/design_system.dart';
 
-const appVersion = '1.0.0 (1)';
+const appVersion = '1.0.1 (2)';
 
 /// Aide, confidentialité et à propos.
 class HelpScreen extends StatelessWidget {
@@ -61,7 +61,7 @@ class HelpScreen extends StatelessWidget {
     _block(
       context,
       'Trois façons de simuler',
-      '« Montant » : vous fixez l’objectif et la date, l’application calcule combien mettre de côté à chaque échéance.\n'
+      '« Montant » : vous fixez l’objectif et la date, l’application calcule combien mettre de côté à chaque versement prévu.\n'
           '« Durée » : vous fixez ce que vous pouvez épargner par période, l’application calcule la date d’atteinte.\n'
           '« Capital » : vous fixez le montant et la durée, l’application calcule le total (épargne initiale + versements), sans rendement.',
       icon: Icons.calculate_outlined,
@@ -69,8 +69,8 @@ class HelpScreen extends StatelessWidget {
     _block(
       context,
       'Prévu ou réel ?',
-      'Les échéances sont des prévisions. Seuls les versements et retraits que vous déclarez constituent votre épargne réelle. '
-          'Un versement couvre les échéances dans l’ordre ; un retard se mesure au montant cumulé, pas à l’absence de clic.',
+      'Les versements prévus sont des objectifs. Seuls les versements et retraits que vous déclarez constituent votre épargne réelle. '
+          'Ce que vous déclarez couvre les versements prévus dans l’ordre ; un retard se mesure au montant cumulé, pas à l’absence de clic.',
       icon: Icons.compare_arrows_rounded,
     ),
     _block(

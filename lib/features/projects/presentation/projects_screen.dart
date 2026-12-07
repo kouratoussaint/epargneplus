@@ -29,7 +29,7 @@ enum ProjectFilter {
 }
 
 enum ProjectSort {
-  due('Échéance'),
+  due('Date de fin'),
   priority('Priorité'),
   progress('Progression');
 

@@ -65,8 +65,8 @@ List<PlannedReminder> planReminders(
           minute: rule.minute,
           title: 'Rappel d’épargne',
           body: showAmounts
-              ? 'Échéance prévue pour « ${s.project.name} »$amount. Votre plan peut être ajusté selon vos possibilités.'
-              : 'Une échéance d’épargne est prévue aujourd’hui. Votre plan peut être ajusté selon vos possibilités.',
+              ? 'Versement prévu pour « ${s.project.name} »$amount. Votre plan peut être ajusté selon vos possibilités.'
+              : 'Un versement d’épargne est prévu aujourd’hui. Votre plan peut être ajusté selon vos possibilités.',
         ),
       );
     }

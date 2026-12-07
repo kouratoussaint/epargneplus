@@ -21,7 +21,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Version du schéma. Toute évolution ajoute une étape dans [migration]
   /// et un test de migration ; aucune donnée n'est jamais recréée à vide.
-  static const currentSchemaVersion = 1;
+  static const currentSchemaVersion = 2;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -32,9 +32,17 @@ class AppDatabase extends _$AppDatabase {
       await m.createAll();
     },
     onUpgrade: (m, from, to) async {
-      // Étapes incrémentales futures : if (from < 2) { ... }
       if (from > to) {
         throw StateError('Base plus récente que l’application ($from > $to).');
+      }
+      // v2 : heure locale des opérations. Les opérations existantes reçoivent l'heure de saisie
+      // lorsqu'elles ont été saisies le jour même de leur date, sinon 00:00.
+      if (from < 2) {
+        await m.addColumn(ledgerEntries, ledgerEntries.effectiveTime);
+        await customStatement(
+          "UPDATE ledger_entries SET effective_time = strftime('%H:%M', created_at / 1000, 'unixepoch', 'localtime') "
+          "WHERE effective_date = date(created_at / 1000, 'unixepoch', 'localtime')",
+        );
       }
     },
     beforeOpen: (details) async {

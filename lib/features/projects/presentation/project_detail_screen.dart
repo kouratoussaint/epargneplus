@@ -275,15 +275,15 @@ class _Detail extends ConsumerWidget {
                   tint: c.turquoiseContainer,
                 ),
                 StatTile(
-                  label: 'Échéance prévue',
+                  label: 'Fin prévue',
                   icon: Icons.event_available_outlined,
-                  value: s.plannedEnd == null ? 'Libre' : DateFormatFr.short(s.plannedEnd!),
+                  value: s.plannedEnd == null ? 'Libre' : DateFormatFr.dmy(s.plannedEnd!),
                   tint: c.limeContainer,
                 ),
                 StatTile(
-                  label: 'Échéance initiale',
+                  label: 'Fin initiale',
                   icon: Icons.history_rounded,
-                  value: s.initialEnd == null ? '—' : DateFormatFr.short(s.initialEnd!),
+                  value: s.initialEnd == null ? '—' : DateFormatFr.dmy(s.initialEnd!),
                 ),
               ],
             ),
@@ -349,13 +349,13 @@ class _Detail extends ConsumerWidget {
               animate: motion.animate,
             ),
             SectionTitle(
-              'Échéancier',
+              'Calendrier des versements',
               action: s.plan?.installments.isNotEmpty ?? false ? 'Voir tout' : null,
               onAction: () => context.push('/projects/${s.id}/schedule'),
             ),
             if (s.plan == null || s.plan!.installments.isEmpty)
               const InlineMessage(
-                text: 'Épargne libre : aucun échéancier. Vous pouvez définir un plan via « Réajuster ».',
+                text: 'Épargne libre : aucun calendrier de versements. Vous pouvez en définir un via « Réajuster le plan ».',
               )
             else
               SectionCard(
@@ -365,7 +365,10 @@ class _Detail extends ConsumerWidget {
                     for (final st in s.metrics.installments.where((i) => i.state != InstallmentState.covered).take(4))
                       InstallmentRow(status: st, currency: p.currency, today: today, hidden: hidden),
                     if (s.metrics.installments.every((i) => i.state == InstallmentState.covered))
-                      const Padding(padding: EdgeInsets.all(8), child: Text('Toutes les échéances sont couvertes.')),
+                      const Padding(
+                        padding: EdgeInsets.all(8),
+                        child: Text('Tous les versements prévus sont couverts.'),
+                      ),
                   ],
                 ),
               ),
@@ -411,11 +414,11 @@ class _Detail extends ConsumerWidget {
                         leading: CircleAvatar(radius: 16, child: Text('${v.version}')),
                         title: Text(
                           v.installments.isEmpty
-                              ? 'Sans échéancier'
+                              ? 'Sans calendrier de versements'
                               : '${MoneyFormat.format(v.amount, p.currency)} ${v.frequency.perPeriod}',
                         ),
                         subtitle: Text(
-                          'Depuis le ${DateFormatFr.short(v.effectiveAt)} · fin ${v.plannedEnd == null ? '—' : DateFormatFr.short(v.plannedEnd!)}',
+                          'Depuis le ${DateFormatFr.dmy(v.effectiveAt)} · fin ${v.plannedEnd == null ? '—' : DateFormatFr.dmy(v.plannedEnd!)}',
                         ),
                       ),
                   ],
@@ -490,7 +493,8 @@ class InstallmentRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Échéance ${i.sequence} · ${DateFormatFr.short(i.dueDate)}', style: context.text.titleSmall),
+                  Text(DateFormatFr.dmy(i.dueDate), style: context.text.titleSmall),
+                  Text('Versement prévu n°${i.sequence}', style: context.text.bodySmall),
                   if (status.state == InstallmentState.partial && !hidden)
                     Text('Reliquat : ${MoneyFormat.format(status.remainder, currency)}', style: context.text.bodySmall),
                 ],

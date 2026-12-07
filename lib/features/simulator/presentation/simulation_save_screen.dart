@@ -168,7 +168,7 @@ class _SimulationSaveScreenState extends ConsumerState<SimulationSaveScreen> {
                                 r.installments.isEmpty
                                     ? 'Objectif ${MoneyFormat.format(r.target, cur)} déjà couvert par l’épargne initiale.'
                                     : 'Vous prévoyez ${MoneyFormat.format(r.periodicAmount, cur)} ${r.input.frequency.perPeriod} '
-                                          'pendant ${durationLabel(r)} (jusqu’au ${DateFormatFr.long(r.lastDate!)}) '
+                                          'pendant ${durationLabel(r)} (jusqu’au ${DateFormatFr.dmy(r.lastDate!)}) '
                                           'pour atteindre ${MoneyFormat.format(r.target, cur)}'
                                           '${r.initial > 0 ? ', dont ${MoneyFormat.format(r.initial, cur)} d’épargne initiale' : ''}.',
                                 style: context.text.bodyMedium?.copyWith(color: c.textPrimary),
@@ -182,7 +182,7 @@ class _SimulationSaveScreenState extends ConsumerState<SimulationSaveScreen> {
                       const Padding(
                         padding: EdgeInsets.only(top: Space.xs),
                         child: InlineMessage(
-                          text: 'Le projet est créé aujourd’hui ; les échéances suivent la date de départ simulée.',
+                          text: 'Le projet est créé aujourd’hui ; les versements prévus suivent la date de début simulée.',
                         ),
                       ),
                     const SizedBox(height: Space.sm),

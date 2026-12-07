@@ -3,18 +3,20 @@ import 'package:flutter_test/flutter_test.dart';
 
 CivilDate d(String s) => CivilDate.parse(s);
 var _seq = 0;
-LedgerEntry dep(int a, String date, {String? id}) => LedgerEntry(
+LedgerEntry dep(int a, String date, {String? id, int minute = 0}) => LedgerEntry(
   id: id ?? 'e${_seq++}',
   type: LedgerType.deposit,
   amount: a,
   effectiveDate: d(date),
+  effectiveMinute: minute,
   createdAt: DateTime.utc(2027, 1, 1).add(Duration(seconds: _seq)),
 );
-LedgerEntry wd(int a, String date, {String? id}) => LedgerEntry(
+LedgerEntry wd(int a, String date, {String? id, int minute = 0}) => LedgerEntry(
   id: id ?? 'e${_seq++}',
   type: LedgerType.withdrawal,
   amount: a,
   effectiveDate: d(date),
+  effectiveMinute: minute,
   createdAt: DateTime.utc(2027, 1, 1).add(Duration(seconds: _seq)),
 );
 
@@ -35,14 +37,80 @@ void main() {
       expect(l.entries.length, 1);
     });
 
-    test('T13 — retrait rétrodaté rendant un solde passé négatif refusé', () {
+    test('T13 — retrait rétrodaté avant le versement qui le couvre refusé', () {
       final l = Ledger(initial: 0, initialDate: d('2027-01-01'), entries: [dep(5000, '2027-01-20')]);
       expect(
         () => l.validateNew(wd(3000, '2027-01-10'), today: d('2027-02-01')),
-        throwsA(isA<LedgerError>().having((e) => e.code, 'code', LedgerErrorCode.negativeBalanceInHistory)),
+        throwsA(
+          isA<LedgerError>()
+              .having((e) => e.code, 'code', LedgerErrorCode.insufficientBalance)
+              .having((e) => e.message, 'message', contains('10/01/2027 à 00:00')),
+        ),
       );
       // Même retrait daté après le versement : accepté.
       l.validateNew(wd(3000, '2027-01-21'), today: d('2027-02-01'));
+    });
+
+    test('T13 — retrait rétrodaté rendant négatif un solde ultérieur refusé', () {
+      final l = Ledger(
+        initial: 0,
+        initialDate: d('2027-01-01'),
+        entries: [dep(5000, '2027-01-05'), wd(4000, '2027-01-20')],
+      );
+      expect(
+        () => l.validateNew(wd(3000, '2027-01-10'), today: d('2027-02-01')),
+        throwsA(
+          isA<LedgerError>()
+              .having((e) => e.code, 'code', LedgerErrorCode.negativeBalanceInHistory)
+              .having((e) => e.message, 'message', contains('20/01/2027')),
+        ),
+      );
+    });
+
+    test('heure : ordre chronologique dans la journée', () {
+      // Versement à 14:00 ; un retrait du même jour à 09:00 le précède donc et n'est pas couvert.
+      final l = Ledger(
+        initial: 0,
+        initialDate: d('2027-01-01'),
+        entries: [dep(5000, '2027-01-10', minute: 14 * 60)],
+      );
+      expect(
+        () => l.validateNew(wd(3000, '2027-01-10', minute: 9 * 60), today: d('2027-02-01')),
+        throwsA(isA<LedgerError>().having((e) => e.code, 'code', LedgerErrorCode.insufficientBalance)),
+      );
+      l.validateNew(wd(3000, '2027-01-10', minute: 15 * 60), today: d('2027-02-01'));
+      final l2 = Ledger(
+        initial: 0,
+        initialDate: d('2027-01-01'),
+        entries: [
+          wd(1000, '2027-01-10', minute: 16 * 60, id: 'w'),
+          dep(5000, '2027-01-10', minute: 8 * 60, id: 'a'),
+          dep(2000, '2027-01-10', minute: 12 * 60 + 30, id: 'b'),
+        ],
+      );
+      expect([for (final p in l2.timeline()) p.entry.id], ['a', 'b', 'w']);
+      expect([for (final p in l2.timeline()) p.balance], [5000, 7000, 6000]);
+      expect(l2.timeline().last.entry.when, '10/01/2027 à 16:00');
+    });
+
+    test('heure : une opération du jour ne peut pas être postérieure à l’heure actuelle', () {
+      final l = Ledger(initial: 0, initialDate: d('2027-01-01'), entries: const []);
+      final today = d('2027-02-01');
+      expect(
+        () => l.validateNew(
+          dep(10, '2027-02-01', minute: 10 * 60 + 1),
+          today: today,
+          nowMinute: 10 * 60,
+        ),
+        throwsA(isA<LedgerError>().having((e) => e.code, 'c', LedgerErrorCode.futureDate)),
+      );
+      l.validateNew(
+        dep(10, '2027-02-01', minute: 10 * 60),
+        today: today,
+        nowMinute: 10 * 60,
+      );
+      // Un jour passé accepte n'importe quelle heure.
+      l.validateNew(dep(10, '2027-01-31', minute: 23 * 60 + 59), today: today, nowMinute: 0);
     });
 
     test('montant nul, date future et date antérieure au projet refusés', () {
@@ -309,8 +377,15 @@ void main() {
     });
 
     test('dates françaises', () {
-      expect(DateFormatFr.long(d('2027-06-30')), '30 juin 2027');
-      expect(DateFormatFr.long(d('2027-06-01')), '1er juin 2027');
+      expect(DateFormatFr.dmy(d('2027-06-30')), '30/06/2027');
+      expect(DateFormatFr.dmy(d('2027-01-05')), '05/01/2027');
+      expect(DateFormatFr.monthNumeric(d('2027-06-30')), '06/2027');
+      expect(DateFormatFr.time(0), '00:00');
+      expect(DateFormatFr.time(14 * 60 + 5), '14:05');
+      expect(DateFormatFr.dateTime(d('2027-06-30'), 14 * 60 + 5), '30/06/2027 à 14:05');
+      expect(DateFormatFr.parseTime('23:59'), 1439);
+      expect(DateFormatFr.parseTime('24:00'), isNull);
+      expect(DateFormatFr.parseTime('7:5'), isNull);
       expect(DateFormatFr.monthYearCap(d('2028-05-15')), 'Mai 2028');
       expect(DateFormatFr.months2(40), '40 mois (3 ans et 4 mois)');
       expect(DateFormatFr.months2(12), '12 mois (1 an)');

@@ -173,6 +173,40 @@ void main() {
       expect(() => svc.validate(unknownSchema), throwsA(isA<BackupVersionError>()));
     });
 
+    test('sauvegarde d’une version antérieure (sans heure) restaurée', () async {
+      final id = await seed();
+      clock.set(DateTime(2027, 2, 2, 11, 20));
+      await repo.addEntry(
+        projectId: id,
+        type: LedgerType.deposit,
+        amount: 40000,
+        date: d('2027-02-02'),
+        idempotencyKey: 'v1',
+      );
+      final svc = BackupService(db, clock);
+      final current = await svc.exportPayload();
+      final tables = Map<String, dynamic>.from(current['tables'] as Map);
+      final old = {
+        ...current,
+        'schemaVersion': 1,
+        'tables': {
+          ...tables,
+          'ledger_entries': [
+            for (final r in tables['ledger_entries'] as List)
+              Map<String, dynamic>.from(r as Map)..remove('effectiveTime'),
+          ],
+        },
+      };
+      final db2 = AppDatabase(NativeDatabase.memory());
+      final svc2 = BackupService(db2, clock);
+      expect(svc2.validate(old).projects, 1);
+      await svc2.restore(old);
+      final restored = await ProjectRepository(db2, clock).load(id);
+      expect(restored!.net, 40000);
+      expect(restored.ledger.entries.single.effectiveMinute, 0);
+      await db2.close();
+    });
+
     test('mot de passe trop court refusé', () async {
       expect(() => codec.encrypt({'a': 1}, 'court'), throwsA(isA<BackupFormatError>()));
     });
@@ -282,9 +316,9 @@ void main() {
   });
 
   group('Exports', () {
-    test('CSV : BOM, dates ISO, protection contre l’injection de formule', () async {
+    test('CSV : BOM, dates JJ/MM/AAAA avec heure, protection contre l’injection de formule', () async {
       final id = await seed();
-      clock.set(DateTime(2027, 2, 1));
+      clock.set(DateTime(2027, 2, 1, 18, 42));
       await repo.addEntry(
         projectId: id,
         type: LedgerType.deposit,
@@ -296,7 +330,9 @@ void main() {
       await repo.updateDetails(id, name: '+Maison; "test"');
       final csv = buildOperationsCsv(await repo.loadAll());
       expect(csv.startsWith('﻿'), isTrue);
-      expect(csv, contains('2027-02-01'));
+      expect(csv.split('\n').first, contains('date;heure;projet'));
+      expect(csv, contains('01/02/2027;18:42;'));
+      expect(csv, isNot(contains('2027-02-01')));
       expect(csv, contains('"\'=HYPERLINK(""x"")"'));
       expect(csv, contains('"\'+Maison; ""test"""'));
       expect(csvCell('-5'), "'-5");

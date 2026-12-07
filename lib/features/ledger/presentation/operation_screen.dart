@@ -28,6 +28,18 @@ class _OperationScreenState extends ConsumerState<OperationScreen> {
   final _amount = TextEditingController();
   final _note = TextEditingController();
   late CivilDate _date = ref.read(clockProvider).today();
+  late int _minute = () {
+    final n = ref.read(clockProvider).now();
+    return n.hour * 60 + n.minute;
+  }();
+
+  /// Date et heure saisies ne doivent pas être dans le futur.
+  bool get _inFuture {
+    final now = ref.read(clockProvider).now();
+    final today = CivilDate.fromDateTime(now);
+    return _date > today || (_date == today && _minute > now.hour * 60 + now.minute);
+  }
+
   bool _saving = false;
   String? _error;
   bool _showErrors = false;
@@ -53,7 +65,7 @@ class _OperationScreenState extends ConsumerState<OperationScreen> {
       context,
       title: _deposit ? 'Enregistrer ce versement ?' : 'Enregistrer ce retrait ?',
       message:
-          '${MoneyFormat.format(v, s.currency)} le ${DateFormatFr.long(_date)} pour « ${s.project.name} ».\n'
+          '${MoneyFormat.format(v, s.currency)} le ${DateFormatFr.dateTime(_date, _minute)} pour « ${s.project.name} ».\n'
           'Il s’agit d’une déclaration : aucun transfert d’argent n’est effectué.',
       confirm: 'Enregistrer',
     );
@@ -65,7 +77,15 @@ class _OperationScreenState extends ConsumerState<OperationScreen> {
     try {
       final out = await ref
           .read(projectRepositoryProvider)
-          .addEntry(projectId: s.id, type: widget.type, amount: v, date: _date, note: _note.text, idempotencyKey: _key);
+          .addEntry(
+            projectId: s.id,
+            type: widget.type,
+            amount: v,
+            date: _date,
+            minute: _minute,
+            note: _note.text,
+            idempotencyKey: _key,
+          );
       // Effets uniquement après commit réussi.
       final fb = ref.read(feedbackProvider);
       if (!out.duplicate) {
@@ -203,6 +223,16 @@ class _OperationScreenState extends ConsumerState<OperationScreen> {
                       ),
                     ),
                     FieldRow(
+                      label: 'Heure',
+                      icon: Icons.schedule_rounded,
+                      child: TimeField(
+                        minuteOfDay: _minute,
+                        semanticLabel: 'Heure de l’opération',
+                        errorText: _inFuture ? 'L’heure ne peut pas être dans le futur.' : null,
+                        onChanged: (m) => setState(() => _minute = m),
+                      ),
+                    ),
+                    FieldRow(
                       label: 'Note (facultative)',
                       icon: Icons.notes_rounded,
                       child: TextField(
@@ -228,7 +258,7 @@ class _OperationScreenState extends ConsumerState<OperationScreen> {
                               Text('Résumé', style: context.text.titleSmall),
                               const SizedBox(height: 4),
                               Text(
-                                '${_deposit ? 'Versement' : 'Retrait'} de ${MoneyFormat.format(v, s.currency)} le ${DateFormatFr.long(_date)}.',
+                                '${_deposit ? 'Versement' : 'Retrait'} de ${MoneyFormat.format(v, s.currency)} le ${DateFormatFr.dateTime(_date, _minute)}.',
                               ),
                               Text(
                                 'Net déclaré après opération : ${MoneyFormat.format(after, s.currency)}',

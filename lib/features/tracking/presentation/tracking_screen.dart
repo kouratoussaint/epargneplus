@@ -293,12 +293,12 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                       ),
                     ),
                     SectionTitle(
-                      'Échéances à venir',
+                      'Versements prévus à venir',
                       action: 'Calendrier',
                       onAction: () => context.push('/tracking/calendar'),
                     ),
                     if (upcoming.isEmpty)
-                      const InlineMessage(text: 'Aucune échéance à venir.')
+                      const InlineMessage(text: 'Aucun versement prévu à venir.')
                     else
                       SectionCard(
                         padding: const EdgeInsets.symmetric(horizontal: Space.md, vertical: Space.xs),
@@ -308,7 +308,7 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                               AmountListRow(
                                 leading: Illustration('cat_${s.project.category.id}', size: 36),
                                 title: s.project.name,
-                                subtitle: DateFormatFr.long(i.installment.dueDate),
+                                subtitle: DateFormatFr.dmy(i.installment.dueDate),
                                 amount: hidden ? '••••' : MoneyFormat.format(i.remainder, currency),
                                 onTap: () => context.push('/projects/${s.id}'),
                               ),
@@ -471,8 +471,8 @@ class CalendarScreen extends ConsumerWidget {
         top: false,
         child: items.isEmpty
             ? const EmptyState(
-                title: 'Aucune échéance',
-                message: 'Vos échéances planifiées apparaîtront ici.',
+                title: 'Aucun versement prévu',
+                message: 'Vos versements prévus apparaîtront ici.',
                 illustration: 'sim_amount',
               )
             : ListView(
@@ -500,7 +500,7 @@ class CalendarScreen extends ConsumerWidget {
                                   ? 'Passée · votre plan peut être ajusté'
                                   : (i.installment.dueDate == today
                                         ? 'Aujourd’hui'
-                                        : DateFormatFr.long(i.installment.dueDate)),
+                                        : DateFormatFr.dmy(i.installment.dueDate)),
                               amount: hidden ? '••••' : MoneyFormat.format(i.remainder, s.currency),
                               onTap: () => context.push('/projects/${s.id}'),
                             ),

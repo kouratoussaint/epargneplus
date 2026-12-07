@@ -19,14 +19,14 @@ class ScheduleScreen extends ConsumerWidget {
     final today = ref.watch(clockProvider).today();
     if (s == null) {
       return const Scaffold(
-        appBar: SubPageBar(title: 'Échéancier'),
+        appBar: SubPageBar(title: 'Calendrier des versements'),
         body: Center(child: CircularProgressIndicator()),
       );
     }
     final m = s.metrics;
     final covered = m.installments.where((i) => i.state == InstallmentState.covered).length;
     return Scaffold(
-      appBar: const SubPageBar(title: 'Échéancier'),
+      appBar: const SubPageBar(title: 'Calendrier des versements'),
       body: SafeArea(
         top: false,
         child: ListView(
@@ -34,8 +34,8 @@ class ScheduleScreen extends ConsumerWidget {
           children: [
             InlineMessage(
               text:
-                  'Les échéances sont des prévisions, jamais des versements réels. Vos versements déclarés '
-                  'couvrent les échéances dans l’ordre (premières d’abord).',
+                  'Les versements prévus sont des objectifs, pas des opérations réelles. Ce que vous déclarez '
+                  'couvre les versements prévus dans l’ordre (les plus anciens d’abord).',
             ),
             const SizedBox(height: Space.sm),
             Wrap(
@@ -69,7 +69,7 @@ class ScheduleScreen extends ConsumerWidget {
                   for (final st in m.installments)
                     InstallmentRow(status: st, currency: s.currency, today: today, hidden: hidden),
                   if (m.installments.isEmpty)
-                    const Padding(padding: EdgeInsets.all(8), child: Text('Aucune échéance planifiée.')),
+                    const Padding(padding: EdgeInsets.all(8), child: Text('Aucun versement prévu.')),
                 ],
               ),
             ),
@@ -77,17 +77,17 @@ class ScheduleScreen extends ConsumerWidget {
               const SectionTitle('Versions précédentes (historique)'),
               for (final v in s.versions.reversed.skip(1))
                 ExpansionTile(
-                  title: Text('Version ${v.version} — depuis le ${DateFormatFr.short(v.effectiveAt)}'),
+                  title: Text('Version ${v.version} — depuis le ${DateFormatFr.dmy(v.effectiveAt)}'),
                   subtitle: Text(
                     v.installments.isEmpty
-                        ? 'Sans échéancier'
-                        : '${v.installments.length} échéance(s), ${MoneyFormat.format(v.amount, s.currency)} ${v.frequency.perPeriod}',
+                        ? 'Sans calendrier de versements'
+                        : '${v.installments.length} versement(s) prévu(s), ${MoneyFormat.format(v.amount, s.currency)} ${v.frequency.perPeriod}',
                   ),
                   children: [
                     for (final i in v.installments.take(120))
                       ListTile(
                         dense: true,
-                        title: Text(DateFormatFr.short(i.dueDate)),
+                        title: Text(DateFormatFr.dmy(i.dueDate)),
                         trailing: Text(hidden ? '••••' : MoneyFormat.format(i.planned, s.currency)),
                       ),
                   ],

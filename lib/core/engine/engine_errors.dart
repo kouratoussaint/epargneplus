@@ -1,4 +1,5 @@
 import '../dates/civil_date.dart';
+import '../dates/date_format_fr.dart';
 
 /// Bornes métier : au-delà, erreur explicite, jamais de troncature.
 abstract final class EngineLimits {
@@ -44,8 +45,8 @@ class WindowTooShortError extends EngineError {
   final CivilDate targetDate;
   @override
   String get message =>
-      'Aucune échéance avant la date cible : choisissez une date plus lointaine '
-      'ou un premier versement plus tôt.';
+      'Aucun versement possible avant la date objectif : choisissez une date objectif plus lointaine '
+      'ou un 1er versement plus tôt.';
 }
 
 class ZeroContributionError extends EngineError {
@@ -65,7 +66,7 @@ class DuplicateCustomDatesError extends EngineError {
   const DuplicateCustomDatesError(this.duplicates);
   final List<CivilDate> duplicates;
   @override
-  String get message => 'Dates personnalisées en double : ${duplicates.map((d) => d.toIso()).join(', ')}';
+  String get message => 'Dates personnalisées en double : ${duplicates.map(DateFormatFr.dmy).join(', ')}';
 }
 
 class EmptyScheduleError extends EngineError {

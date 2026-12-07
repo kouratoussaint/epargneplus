@@ -41,7 +41,7 @@ class NotificationsScreen extends ConsumerWidget {
             if (items.isEmpty)
               const EmptyState(
                 title: 'Aucun rappel',
-                message: 'Les rappels des échéances que vous avez choisi de suivre apparaîtront ici.',
+                message: 'Les rappels de vos versements prévus apparaîtront ici.',
                 illustration: 'notifications_empty',
               )
             else
@@ -76,7 +76,7 @@ class NotificationsScreen extends ConsumerWidget {
                           ),
                         ),
                         subtitle: Text(
-                          'Échéance prévue le ${DateFormatFr.long(i.dueDate)}${i.read ? '' : ' · non lu'}\n'
+                          'Versement prévu le ${DateFormatFr.dmy(i.dueDate)}${i.read ? '' : ' · non lu'}\n'
                           'Votre plan peut être ajusté selon vos possibilités.',
                         ),
                         isThreeLine: true,

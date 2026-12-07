@@ -8,7 +8,7 @@ enum Frequency {
   monthly('monthly', 'Mensuelle', 'mois', 'mois'),
   quarterly('quarterly', 'Trimestrielle', 'trimestre', 'trimestres'),
   yearly('yearly', 'Annuelle', 'an', 'ans'),
-  custom('custom', 'Dates personnalisées', 'échéance', 'échéances');
+  custom('custom', 'Dates personnalisées', 'versement', 'versements');
 
   const Frequency(this.id, this.label, this.unitSingular, this.unitPlural);
   final String id;
@@ -26,7 +26,7 @@ enum Frequency {
     Frequency.monthly => 'par mois',
     Frequency.quarterly => 'par trimestre',
     Frequency.yearly => 'par an',
-    Frequency.custom => 'par échéance',
+    Frequency.custom => 'par versement',
   };
 
   bool get isMonthBased => this == Frequency.monthly || this == Frequency.quarterly || this == Frequency.yearly;
