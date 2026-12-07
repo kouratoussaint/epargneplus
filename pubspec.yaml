@@ -1,0 +1,68 @@
+name: epargne_plus
+description: "Épargne+ — planification et suivi d'épargne par projet, hors ligne, sans manipulation d'argent."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  material_ui: ^1.12.0
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.1.5
+  drift: ^2.35.4
+  sqlite3: ^3.9.3
+  path_provider: ^2.1.6
+  path: ^1.9.0
+  intl: any
+  shared_preferences: ^2.5.6
+  flutter_secure_storage: ^11.2.0
+  local_auth: ^3.0.2
+  fl_chart: ^1.3.2
+  flutter_local_notifications: ^23.0.4
+  timezone: ^0.11.2
+  flutter_timezone: ^5.1.1
+  audioplayers: ^6.8.1
+  pdf: ^3.13.1
+  share_plus: ^13.3.1
+  file_picker: ^13.5.0
+  uuid: ^4.6.0
+  cryptography: ^2.9.0
+  flutter_svg: ^2.5.1
+  collection: ^1.19.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  build_runner: ^2.17.1
+  crypto: any
+  drift_dev: ^2.35.3
+
+flutter:
+  uses-material-design: true
+  generate: false
+  assets:
+    - assets/brand/
+    - assets/illustrations/
+    - assets/sounds/
+    - assets/licenses/
+  fonts:
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
+          weight: 800

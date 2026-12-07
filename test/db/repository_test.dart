@@ -1,0 +1,411 @@
+import 'dart:io';
+
+import 'package:drift/native.dart';
+import 'package:epargne_plus/core/clock.dart';
+import 'package:epargne_plus/core/engine/engine.dart';
+import 'package:epargne_plus/database/app_database.dart';
+import 'package:epargne_plus/features/projects/data/project_repository.dart';
+import 'package:epargne_plus/features/projects/domain/project.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+CivilDate d(String s) => CivilDate.parse(s);
+
+SimulationResult monthlyPlan({
+  int target = 600000,
+  int initial = 0,
+  String start = '2027-01-01',
+  String end = '2028-01-01',
+}) => simulateAmount(
+  SimulationInput(
+    mode: SimulationMode.amount,
+    frequency: Frequency.monthly,
+    startDate: d(start),
+    firstDue: Schedule.defaultFirstDue(d(start), Frequency.monthly),
+    target: target,
+    initial: initial,
+    targetDate: d(end),
+  ),
+);
+
+void main() {
+  late AppDatabase db;
+  late FixedClock clock;
+  late ProjectRepository repo;
+
+  setUp(() {
+    db = AppDatabase(NativeDatabase.memory());
+    clock = FixedClock(DateTime(2027, 1, 1, 10));
+    repo = ProjectRepository(db, clock);
+  });
+  tearDown(() => db.close());
+
+  Future<String> create({int target = 600000, int initial = 0, String? id, SimulationResult? plan}) async {
+    final pid = id ?? repo.newId();
+    await repo.createProject(
+      ProjectDraft(
+        id: pid,
+        name: 'Maison',
+        category: ProjectCategory.house,
+        currency: Currency.xof,
+        target: target,
+        initial: initial,
+        initialDate: d('2027-01-01'),
+      ),
+      plan: plan ?? monthlyPlan(target: target, initial: initial),
+    );
+    return pid;
+  }
+
+  test('création idempotente : un second appui ne crée rien', () async {
+    final id = repo.newId();
+    await create(id: id);
+    final again = await repo.createProject(
+      ProjectDraft(
+        id: id,
+        name: 'Maison',
+        category: ProjectCategory.house,
+        currency: Currency.xof,
+        target: 600000,
+        initial: 0,
+        initialDate: d('2027-01-01'),
+      ),
+      plan: monthlyPlan(),
+    );
+    expect(again, isFalse);
+    final all = await repo.loadAll();
+    expect(all.length, 1);
+    expect(all.single.plan!.installments.length, 12);
+    expect(all.single.plan!.amount, 50000);
+  });
+
+  test('validation : nom vide, cible nulle refusés avant écriture', () async {
+    expect(
+      () => repo.createProject(
+        ProjectDraft(
+          id: 'x',
+          name: '   ',
+          category: ProjectCategory.other,
+          currency: Currency.xof,
+          target: 100,
+          initial: 0,
+          initialDate: d('2027-01-01'),
+        ),
+        plan: null,
+      ),
+      throwsA(isA<ValidationException>()),
+    );
+    expect(
+      () => repo.createProject(
+        ProjectDraft(
+          id: 'y',
+          name: 'Test',
+          category: ProjectCategory.other,
+          currency: Currency.xof,
+          target: 0,
+          initial: 0,
+          initialDate: d('2027-01-01'),
+        ),
+        plan: null,
+      ),
+      throwsA(isA<ValidationException>()),
+    );
+    expect(await repo.loadAll(), isEmpty);
+  });
+
+  test('T12 — versement doublé par double appui : une seule entrée', () async {
+    final id = await create();
+    clock.set(DateTime(2027, 2, 1, 9));
+    final key = repo.newId();
+    final results = await Future.wait([
+      repo.addEntry(projectId: id, type: LedgerType.deposit, amount: 50000, date: d('2027-02-01'), idempotencyKey: key),
+      repo.addEntry(projectId: id, type: LedgerType.deposit, amount: 50000, date: d('2027-02-01'), idempotencyKey: key),
+    ]);
+    expect(results.where((r) => r.duplicate).length, 1);
+    final s = await repo.load(id);
+    expect(s!.ledger.entries.length, 1);
+    expect(s.net, 50000);
+  });
+
+  test('T13 — retrait > solde refusé, transaction intacte', () async {
+    final id = await create(initial: 10000);
+    clock.set(DateTime(2027, 2, 1));
+    await expectLater(
+      repo.addEntry(
+        projectId: id,
+        type: LedgerType.withdrawal,
+        amount: 20000,
+        date: d('2027-02-01'),
+        idempotencyKey: 'k1',
+      ),
+      throwsA(isA<LedgerError>()),
+    );
+    final s = await repo.load(id);
+    expect(s!.ledger.entries, isEmpty);
+    expect(s.net, 10000);
+  });
+
+  test('T14 — annulation : historique conservé, net recalculé', () async {
+    final id = await create();
+    clock.set(DateTime(2027, 2, 1));
+    final o = await repo.addEntry(
+      projectId: id,
+      type: LedgerType.deposit,
+      amount: 50000,
+      date: d('2027-02-01'),
+      idempotencyKey: 'a',
+    );
+    await repo.reverseEntry(projectId: id, entryId: o.entryId, idempotencyKey: 'b');
+    final s = await repo.load(id);
+    expect(s!.ledger.entries.length, 2);
+    expect(s.net, 0);
+    await expectLater(
+      repo.reverseEntry(projectId: id, entryId: o.entryId, idempotencyKey: 'c'),
+      throwsA(isA<LedgerError>()),
+    );
+  });
+
+  test('T15 — atteint, retrait, retour au seuil : statut correct, une seule célébration', () async {
+    final id = await create(target: 100000, plan: monthlyPlan(target: 100000));
+    clock.set(DateTime(2027, 3, 1));
+    final o1 = await repo.addEntry(
+      projectId: id,
+      type: LedgerType.deposit,
+      amount: 60000,
+      date: d('2027-02-01'),
+      idempotencyKey: '1',
+    );
+    expect(o1.celebrate, 50);
+    final o2 = await repo.addEntry(
+      projectId: id,
+      type: LedgerType.deposit,
+      amount: 40000,
+      date: d('2027-03-01'),
+      idempotencyKey: '2',
+    );
+    expect(o2.celebrate, 100);
+    expect(o2.reachedNow, isTrue);
+    expect((await repo.load(id))!.project.status, ProjectStatus.reached);
+    final o3 = await repo.addEntry(
+      projectId: id,
+      type: LedgerType.withdrawal,
+      amount: 30000,
+      date: d('2027-03-01'),
+      idempotencyKey: '3',
+    );
+    expect(o3.leftReached, isTrue);
+    expect((await repo.load(id))!.project.status, ProjectStatus.active);
+    final o4 = await repo.addEntry(
+      projectId: id,
+      type: LedgerType.deposit,
+      amount: 30000,
+      date: d('2027-03-01'),
+      idempotencyKey: '4',
+    );
+    expect(o4.reachedNow, isTrue);
+    expect(o4.celebrate, isNull, reason: 'pas de double célébration');
+    final rows = await db.select(db.milestoneEvents).get();
+    expect(rows.map((r) => r.threshold).toSet(), {25, 50, 75, 100});
+  });
+
+  test('paliers déjà franchis à la création : marqués sans célébration', () async {
+    final id = await create(target: 100000, initial: 30000, plan: monthlyPlan(target: 100000, initial: 30000));
+    final rows = await (db.select(db.milestoneEvents)..where((t) => t.projectId.equals(id))).get();
+    expect(rows.single.threshold, 25);
+    expect(rows.single.celebrated, isFalse);
+  });
+
+  test('T17 — pause, reprise, archivage : historique intact, opérations bloquées', () async {
+    final id = await create();
+    clock.set(DateTime(2027, 2, 10));
+    await repo.addEntry(
+      projectId: id,
+      type: LedgerType.deposit,
+      amount: 50000,
+      date: d('2027-02-01'),
+      idempotencyKey: 'p1',
+    );
+    await repo.pause(id);
+    var s = await repo.load(id);
+    expect(s!.displayStatus, DisplayStatus.paused);
+    await expectLater(
+      repo.addEntry(projectId: id, type: LedgerType.deposit, amount: 1, date: d('2027-02-10'), idempotencyKey: 'p2'),
+      throwsA(isA<ValidationException>()),
+    );
+    // Reprise avec plan actualisé (conserver la date).
+    final prop = replan(
+      target: s.project.target,
+      net: s.net,
+      current: s.plan!.toSpec(),
+      currentEnd: s.plannedEnd,
+      policy: ReplanPolicy.keepDate,
+      asOf: clock.today(),
+    );
+    await repo.applyReplan(id, prop, reason: 'resume');
+    s = await repo.load(id);
+    expect(s!.project.status, ProjectStatus.active);
+    expect(s.versions.length, 2);
+    expect(s.versions.first.installments.length, 12, reason: 'calendrier historique conservé');
+    expect(s.plan!.installments.first.dueDate, d('2027-03-01'));
+    expect(s.ledger.entries.length, 1);
+    await repo.archive(id);
+    await expectLater(repo.updateDetails(id, name: 'X'), throwsA(isA<ValidationException>()));
+    await repo.unarchive(id);
+    s = await repo.load(id);
+    expect(s!.project.status, ProjectStatus.active);
+    expect(s.ledger.entries.length, 1);
+  });
+
+  test('devise immuable après la première opération', () async {
+    final id = await create();
+    await repo.updateDetails(id, currency: Currency.eur);
+    await repo.updateDetails(id, currency: Currency.xof);
+    clock.set(DateTime(2027, 2, 1));
+    await repo.addEntry(
+      projectId: id,
+      type: LedgerType.deposit,
+      amount: 10,
+      date: d('2027-02-01'),
+      idempotencyKey: 'c1',
+    );
+    await expectLater(repo.updateDetails(id, currency: Currency.eur), throwsA(isA<ValidationException>()));
+  });
+
+  test('T31 — erreur base pendant un versement : rollback complet, aucun effet', () async {
+    final id = await create(target: 100000, plan: monthlyPlan(target: 100000));
+    clock.set(DateTime(2027, 2, 1));
+    await db.customStatement(
+      "CREATE TRIGGER fail_ins AFTER INSERT ON ledger_entries BEGIN SELECT RAISE(ABORT, 'disque plein'); END",
+    );
+    await expectLater(
+      repo.addEntry(
+        projectId: id,
+        type: LedgerType.deposit,
+        amount: 100000,
+        date: d('2027-02-01'),
+        idempotencyKey: 'z',
+      ),
+      throwsA(isA<Exception>()),
+    );
+    final s = await repo.load(id);
+    expect(s!.ledger.entries, isEmpty);
+    expect(s.project.status, ProjectStatus.active);
+    expect(await db.select(db.milestoneEvents).get(), isEmpty);
+  });
+
+  test('clés étrangères actives : opération orpheline refusée', () async {
+    await expectLater(
+      db
+          .into(db.ledgerEntries)
+          .insert(
+            LedgerEntriesCompanion.insert(
+              id: 'o',
+              projectId: 'inexistant',
+              type: 'deposit',
+              amountMinor: 10,
+              effectiveDate: '2027-01-01',
+              createdAt: 0,
+              idempotencyKey: 'o',
+            ),
+          ),
+      throwsA(isA<Exception>()),
+    );
+    await expectLater(
+      db
+          .into(db.projects)
+          .insert(
+            ProjectsCompanion.insert(
+              id: 'neg',
+              name: 'n',
+              category: 'other',
+              illustration: 'other',
+              currency: 'XOF',
+              targetMinor: -5,
+              initialMinor: 0,
+              initialDate: '2027-01-01',
+              priority: 'normal',
+              status: 'active',
+              createdAt: 0,
+              updatedAt: 0,
+            ),
+          ),
+      throwsA(isA<Exception>()),
+      reason: 'CHECK target_minor > 0',
+    );
+  });
+
+  test('suppression définitive : confirmation exigée, tout est retiré', () async {
+    final id = await create();
+    clock.set(DateTime(2027, 2, 1));
+    final o = await repo.addEntry(
+      projectId: id,
+      type: LedgerType.deposit,
+      amount: 5,
+      date: d('2027-02-01'),
+      idempotencyKey: 'del',
+    );
+    await repo.reverseEntry(projectId: id, entryId: o.entryId, idempotencyKey: 'del2');
+    await expectLater(repo.deletePermanently(id, confirmed: false), throwsA(isA<ValidationException>()));
+    await repo.deletePermanently(id, confirmed: true);
+    expect(await repo.loadAll(), isEmpty);
+    expect(await db.select(db.installments).get(), isEmpty);
+    expect(await db.select(db.ledgerEntries).get(), isEmpty);
+  });
+
+  test('T20 — redémarrage après commit : données persistées, pas de double opération', () async {
+    final dir = await Directory.systemTemp.createTemp('epargne');
+    final file = File('${dir.path}/epargne.sqlite');
+    var fdb = AppDatabase(NativeDatabase(file));
+    var frepo = ProjectRepository(fdb, clock);
+    final id = frepo.newId();
+    await frepo.createProject(
+      ProjectDraft(
+        id: id,
+        name: 'Voyage',
+        category: ProjectCategory.travel,
+        currency: Currency.xof,
+        target: 300000,
+        initial: 0,
+        initialDate: d('2027-01-01'),
+      ),
+      plan: monthlyPlan(target: 300000),
+    );
+    clock.set(DateTime(2027, 2, 1));
+    await frepo.addEntry(
+      projectId: id,
+      type: LedgerType.deposit,
+      amount: 25000,
+      date: d('2027-02-01'),
+      idempotencyKey: 'r1',
+    );
+    await fdb.close();
+    // « Redémarrage » : nouvelle connexion, même fichier, nouvelle tentative de la même opération.
+    fdb = AppDatabase(NativeDatabase(file));
+    frepo = ProjectRepository(fdb, clock);
+    final retry = await frepo.addEntry(
+      projectId: id,
+      type: LedgerType.deposit,
+      amount: 25000,
+      date: d('2027-02-01'),
+      idempotencyKey: 'r1',
+    );
+    expect(retry.duplicate, isTrue);
+    final s = await frepo.load(id);
+    expect(s!.net, 25000);
+    expect(s.ledger.entries.length, 1);
+    expect(await fdb.integrityProblems(), isEmpty);
+    await fdb.close();
+    await dir.delete(recursive: true);
+  });
+
+  test('flux de surveillance : émet après chaque commit', () async {
+    final stream = repo.watchAll();
+    final events = <int>[];
+    final sub = stream.listen((l) => events.add(l.length));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await create();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await sub.cancel();
+    expect(events.first, 0);
+    expect(events.last, 1);
+  });
+}

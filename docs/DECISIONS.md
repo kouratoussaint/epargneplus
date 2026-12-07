@@ -1,0 +1,55 @@
+# Décisions et hypothèses
+
+Légende : 🔒 confidentialité · 💶 coûts · 📦 publication — à valider explicitement par le porteur du projet.
+
+## Chaîne technique
+| # | Décision | Raison |
+|---|---|---|
+| D1 | Flutter 3.50.2 stable, Dart 3.14.2, épinglés (pubspec.lock versionné) | Version stable la plus récente au démarrage (5 déc. 2026). |
+| D2 | `material_ui` au lieu de `package:flutter/material.dart` | Material est sorti du framework (déprécié depuis 3.47). |
+| D3 | Riverpod 3, GoRouter 18 (`StatefulShellRoute` + pile à fondu), Drift 2.35 + `sqlite3` 3.x (hooks natifs) | Stack de la spécification ; `sqlite3_flutter_libs` est en fin de vie. |
+| D4 | compileSdk 37, targetSdk 36, minSdk 24 | `flutter_local_notifications` 23 exige compileSdk 37 ; target 36 conforme aux exigences Play actuelles (à revérifier à la publication 📦). |
+| D5 | Calculs en `int` (64 bits) avec bornes contrôlées (1 000 000 000 000 unités, 3 660 échéances) ; BigInt pour les pourcentages et le capital | Les produits N×P restent < 2⁵³ dans les bornes ; erreurs typées au-delà, jamais de troncature. |
+| D6 | Pas d'API IA, pas de serveur, pas de Firebase/Supabase | Spécification ; aucun coût d'API 💶. |
+
+## Règles métier
+| # | Décision |
+|---|---|
+| M1 | Une échéance du jour d'une opération est réputée couverte par l'opération ; le réajustement ne porte que sur les échéances **strictement postérieures** à la date du jour. |
+| M2 | Annulation = opération `reversal` à la **même date effective** que l'opération d'origine (elle neutralise l'historique), horodatée au moment de l'annulation ; pas de double annulation ni d'annulation d'annulation. |
+| M3 | Contrôle de solde **en fin de journée** (une journée ne peut pas finir négative), à toutes les dates de l'historique. |
+| M4 | Affectation FIFO des montants déclarés aux échéances = **projection dérivée** (table `allocations` non stockée), base = net au moment de la version du plan. |
+| M5 | « À revoir » = projet actif avec échéance passée non couverte ou date de fin dépassée ; dérivé, jamais stocké. |
+| M6 | Paliers 25/50/75/100 % sur seuil exact (sans arrondi favorable) ; ceux déjà franchis à la création sont marqués sans célébration ; un seul palier (le plus haut) célébré par opération ; jamais de nouvelle célébration après retrait/re-versement. |
+| M7 | Accueil : ensemble = projets **non archivés** ; total, progression globale et compte portent sur ce même ensemble et sont libellés. Filtre « Tous » de la liste = hors archives (les archives ont leur filtre). |
+| M8 | Progression affichée arrondie ; jamais « 100 % » avant que la cible soit atteinte. |
+| M9 | Désarchivage → « atteint » si net ≥ cible, sinon « actif ». Reprise après pause : réajustement proposé (conserver date/montant/personnaliser) ou reprise sans changement, au choix. |
+| M10 | Mode « Épargne libre » à la création : version de plan sans échéance, aucun rappel. |
+| M11 | Simulation → projet : la date de départ est conservée si elle est passée (≤ 1 an) ; si elle est future, le projet est créé aujourd'hui et les échéances suivent la date simulée. |
+| M12 | Mode capital : aucun champ de rendement (maquette 10 corrigée) ; P = 0 admis en simulation seulement. |
+
+## Interface et marque
+| # | Décision |
+|---|---|
+| U1 | Logo : master copié octet pour octet dans `brand/master/` (test SHA-256). Dérivés par script (`tool/logo_derive.py`) : seules les composantes connexes **touchant le bord** (ornements d'angle) et leur halo quasi blanc sont remplacées par du blanc ; contrôle automatique que tout autre pixel est identique au master. Redimensionnements proportionnels uniquement. |
+| U2 | En-tête compact : **mot-symbole recadré** depuis le master (sans slogan, sans pictogramme), extrait par composantes connexes — **à valider** (spécification 03). Logo complet au splash, à l'onboarding, dans « À propos » et le PDF. Pas de recomposition horizontale pictogramme + texte des maquettes. |
+| U3 | Mode sombre : logo sur cartouche blanc, jamais recoloré (test widget). |
+| U4 | Icône launcher : pictogramme seul extrait du master, fond blanc, adaptatif (zone de sécurité 66 dp vérifiée cercle + squircle). Pas d'icône monochrome « thémée » Android 13 (elle supposerait une recoloration du logo). Petite icône de notification = pictogramme générique « cible » blanc (exigence Android), pas le logo. |
+| U5 | Illustrations : SVG **originaux** dans la palette (aucun découpage des maquettes ni des planches) ; pas de personnages. |
+| U6 | Bordure des champs `fieldOutline` (#718096, ≥ 3:1) ajoutée aux tokens ; `outline` (#CBD5E1) réservé aux séparateurs. Barre de progression citron avec liseré foncé + valeur textuelle (contraste composant). |
+| U7 | Navigation basse masquée sur les formulaires plein écran (nouveau projet, versement/retrait, réajustement) ; conservée ailleurs. Pas de menu hamburger. |
+
+## Sécurité et confidentialité
+| # | Décision |
+|---|---|
+| S1 🔒 | **Base SQLite non chiffrée au repos** dans le MVP. Protection : sandbox, `allowBackup=false`, règles d'extraction excluant tous les domaines, verrou d'interface, FLAG_SECURE optionnel (activé par défaut). L'application ne prétend jamais que la base est chiffrée. |
+| S2 🔒 | PIN 4–8 chiffres, PBKDF2-HMAC-SHA256 120 000 itérations, sel 16 octets, en isolat ; comparaison à temps constant ; 5 essais puis attente 30 s doublée jusqu'à 15 min, compteur dans le Keystore. « Code oublié » = effacement explicite (saisie « EFFACER ») puis restauration éventuelle d'une sauvegarde — aucun contournement. |
+| S3 🔒 | Sauvegarde : AES-256-GCM (bibliothèque `cryptography`), clé PBKDF2-HMAC-SHA256 210 000 itérations, en-tête authentifié (AAD), SHA-256 du contenu en clair, mot de passe ≥ 8 caractères, taille ≤ 25 Mo. Restauration : en-tête → mot de passe → somme → schéma → FK → cohérence du registre → aperçu → copie `VACUUM INTO` → remplacement transactionnel. |
+| S4 🔒 | Notifications : sans montant par défaut, `visibility=private`, catégorie rappel, canal dédié. |
+| S5 🔒 | Pas d'INTERNET en release (`tools:node="remove"`), pas d'alarme exacte, `POST_NOTIFICATIONS` demandée à l'activation d'un rappel. |
+| S6 🔒 | Prénom et préférences non sensibles dans `shared_preferences` ; aucun secret hors Keystore. |
+
+## Publication 📦 💶
+- Nom commercial « Épargne+ » et identifiant `com.epargneplus.app` à vérifier/réserver ; frais de compte Play Console (paiement unique) à la charge du porteur.
+- Dépôt GitHub `EpargnePlus` **non créé** (aucune autorisation donnée) ; visibilité à décider.
+- Aucun AAB signé : aucune clé de publication fournie.
