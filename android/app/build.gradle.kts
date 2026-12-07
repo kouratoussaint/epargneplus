@@ -17,7 +17,7 @@ if (hasReleaseKey) {
 }
 
 android {
-    namespace = "com.epargneplus.app"
+    namespace = "com.fasosoft.epargneplus"
     // flutter_local_notifications 23 compile contre l’API 37 (rétrocompatible) ; targetSdk reste celui de Flutter.
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
@@ -29,8 +29,8 @@ android {
     }
 
     defaultConfig {
-        // Identifiant provisoire, à réserver avant publication.
-        applicationId = "com.epargneplus.app"
+        // Identifiant retenu par le porteur du projet (définitif après la première publication Play).
+        applicationId = "com.fasosoft.epargneplus"
         minSdk = 24
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

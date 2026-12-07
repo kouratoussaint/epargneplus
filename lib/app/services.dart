@@ -33,7 +33,7 @@ final lockedProvider = NotifierProvider<LockController, bool>(LockController.new
 
 /// Masquage dans l'aperçu des tâches (FLAG_SECURE) via le canal natif.
 class SecureScreen {
-  static const _ch = MethodChannel('com.epargneplus.app/secure');
+  static const _ch = MethodChannel('com.fasosoft.epargneplus/secure');
   static Future<void> set(bool enabled) async {
     try {
       await _ch.invokeMethod('setSecure', enabled);

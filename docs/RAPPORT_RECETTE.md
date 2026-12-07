@@ -16,7 +16,7 @@ Date : 7 décembre 2026. Rapport factuel : seuls les résultats réellement obte
 | `dart format --set-exit-if-changed lib test` | OK |
 | `flutter analyze` | **0 problème** |
 | `flutter test` | **102 tests, 102 réussis, 0 échec** (moteur 43, base 14, services 13, widgets 24, rendus de référence 8) |
-| `flutter build apk --debug` | OK (`com.epargneplus.app`, minSdk 24, targetSdk 36, compileSdk 37) |
+| `flutter build apk --debug` | OK (`com.fasosoft.epargneplus`, minSdk 24, targetSdk 36, compileSdk 37) |
 | `flutter build apk --release` | OK — universel ~78 Mo (3 ABI) et APK par ABI ; **signé avec la clé de debug** (aucune clé de publication fournie) |
 | Permissions release (`aapt dump permissions`) | RECEIVE_BOOT_COMPLETED, POST_NOTIFICATIONS, USE_BIOMETRIC, USE_FINGERPRINT (via local_auth), VIBRATE. **Aucune INTERNET**, aucune alarme exacte |
 | AAB signé | **Non produit** : aucune clé fournie de façon sécurisée (bloquant de publication assumé) |

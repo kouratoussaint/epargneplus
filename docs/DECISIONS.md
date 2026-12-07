@@ -50,6 +50,6 @@ Légende : 🔒 confidentialité · 💶 coûts · 📦 publication — à valid
 | S6 🔒 | Prénom et préférences non sensibles dans `shared_preferences` ; aucun secret hors Keystore. |
 
 ## Publication 📦 💶
-- Nom commercial « Épargne+ » et identifiant `com.epargneplus.app` à vérifier/réserver ; frais de compte Play Console (paiement unique) à la charge du porteur.
-- Dépôt GitHub `EpargnePlus` **non créé** (aucune autorisation donnée) ; visibilité à décider.
+- Identifiant Android retenu : `com.fasosoft.epargneplus`. Nom commercial « Épargne+ » à vérifier ; frais de compte Play Console (paiement unique) à la charge du porteur.
+- Dépôt GitHub : `kouratoussaint/epargneplus` (public). Branche `main` à protéger (revue obligatoire, CI requise) ; travail sur `feature/*` via PR.
 - Aucun AAB signé : aucune clé de publication fournie.

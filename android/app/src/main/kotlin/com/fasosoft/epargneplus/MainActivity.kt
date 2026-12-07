@@ -1,4 +1,4 @@
-package com.epargneplus.app
+package com.fasosoft.epargneplus
 
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -12,7 +12,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.epargneplus.app/secure")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.fasosoft.epargneplus/secure")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "setSecure" -> {

@@ -3,7 +3,7 @@
 > Rien n'est publié automatiquement. Chaque étape ci-dessous est manuelle et nécessite l'accord du porteur du projet.
 
 ## 1. Avant tout
-1. Valider : nom commercial « Épargne+ » (recherche d'antériorité), identifiant `com.epargneplus.app` (définitif après la première publication), recadrage du mot-symbole (D-U2), décisions 🔒 de `docs/DECISIONS.md`.
+1. Valider : nom commercial « Épargne+ » (recherche d'antériorité), identifiant `com.fasosoft.epargneplus` (définitif après la première publication), recadrage du mot-symbole (D-U2), décisions 🔒 de `docs/DECISIONS.md`.
 2. Recette sur appareils réels (voir `RAPPORT_RECETTE.md`, section « À faire sur appareil ») : Android 7 (API 24), Android 13/14+, dernière version, un entrée de gamme et un S22 Ultra (ou équivalent).
 3. Vérifier les exigences Play du moment (niveau d'API cible minimum, politique des applications financières, déclaration de sécurité des données).
 
@@ -36,5 +36,5 @@ Contrôles : `aapt dump permissions` (pas d'INTERNET, pas d'alarme exacte), tail
 ## 6. Déploiement
 Test interne → test fermé (≥ 12 testeurs pendant 14 jours si compte personnel récent, selon règles Play en vigueur) → production progressive. Surveiller « Android vitals » (plantages, ANR) — aucune télémétrie propre à l'application.
 
-## 7. CI GitHub (quand le dépôt sera créé)
+## 7. CI GitHub (dépôt kouratoussaint/epargneplus)
 `.github/workflows/ci.yml` : Flutter 3.50.2 épinglé, Java 17, `pub get`, format, analyse, tests, APK debug en artefact. Permissions minimales (`contents: read`). Épingler les actions par SHA avant d'activer le dépôt (les tags sont indiqués en commentaire). Build release/AAB : workflow séparé, manuel, sur `main` protégée, secrets de signature.

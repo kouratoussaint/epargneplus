@@ -6,7 +6,7 @@ déclare l'épargne qu'il met de côté lui-même ; les échéances sont des pr�
 
 | | |
 |---|---|
-| Identifiant Android (provisoire) | `com.epargneplus.app` — à réserver avant publication |
+| Identifiant Android | `com.fasosoft.epargneplus` (définitif après la première publication) |
 | SDK | minSdk 24 · targetSdk 36 · compileSdk 37 |
 | Chaîne | Flutter 3.50.2 (stable, 5 déc. 2026) · Dart 3.14.2 · AGP 9.3.1 · Gradle 9.5 · JDK 17+ (testé avec 21) |
 | Réseau | aucun appel réseau, aucune permission INTERNET en release, aucune télémétrie |
