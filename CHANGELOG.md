@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.4.0] — 2026-12-07
+### Ajouté (lot P1)
+- Rapports étendus (Suivi → « Rapports détaillés ») : bilan du mois, du trimestre ou de l'année, navigation entre
+  périodes ; épargne au début et à la fin, versements, retraits, épargne nette déclarée.
+- Prévu et réalisé : versements prévus sur la période, taux de réalisation ; budget réparti des mois concernés.
+- Trimestre et année : graphique mois par mois (déclaré / prévu) avec résumé accessible ; détail par projet.
+- Export PDF du rapport de la période (confirmation, partage choisi par l'utilisateur, fichier temporaire supprimé).
+- Le prévu d'une date passée est lu dans la version du plan en vigueur à cette date (un réajustement ne réécrit pas
+  le passé) ; les projets dans une autre devise sont signalés et non additionnés.
+
 ## [1.3.0] — 2026-12-07
 ### Ajouté (lot P1)
 - Rythmes de versements : progressif (+2/5/10 % par versement), saisonnier (mois forts ×1,5/2/3, mois creux moitié ou

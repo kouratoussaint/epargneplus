@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/engine/engine.dart';
 import '../core/prefs/app_prefs.dart';
 import '../design_system/design_system.dart';
+import '../features/reports/presentation/reports_screen.dart';
 import '../features/budget/presentation/budget_edit_screen.dart';
 import '../features/budget/presentation/budget_screen.dart';
 import '../features/update/presentation/update_screen.dart';
@@ -91,6 +92,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/budget',
         builder: (_, s) => BudgetScreen(month: s.uri.queryParameters['month']),
       ),
+      GoRoute(path: '/reports', builder: (_, _) => const ReportsScreen()),
       GoRoute(
         path: '/budget/edit/:month',
         builder: (_, s) => BudgetEditScreen(month: s.pathParameters['month']!),
