@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.3.0] — 2026-12-07
+### Ajouté (lot P1)
+- Rythmes de versements : progressif (+2/5/10 % par versement), saisonnier (mois forts ×1,5/2/3, mois creux moitié ou
+  pause), selon les revenus déclarés (10 à 50 %, revenu habituel ou mois par mois). Formulaire de projet et simulateur.
+- Moteur : répartition pondérée exacte (plus fort reste, pas de 100), poids progressifs en calcul linéaire (BigInt),
+  rythme conservé et décalé lors des réajustements ; « Conserver le montant » masqué pour les rythmes pondérés.
+- Aperçu : fourchette des montants et mini-histogramme ; rythme affiché sur l'écran du projet et dans les résultats.
+- Base en schéma v4 (colonne `rhythm` des versions de plan, migration sans perte) ; sauvegardes v4.
+
 ## [1.2.0] — 2026-12-07
 ### Ajouté (lot P1)
 - Budget du mois : disponible déclaré (direct ou revenus − dépenses essentielles), répartition manuelle ou proposée

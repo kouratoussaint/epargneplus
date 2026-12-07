@@ -6,6 +6,7 @@ import '../../../app/services.dart';
 import '../../../core/engine/engine.dart';
 import '../../../core/prefs/app_prefs.dart';
 import '../../../design_system/design_system.dart';
+import '../../projects/presentation/rhythm_editor.dart';
 import 'simulation_form_screen.dart';
 
 /// Scénarios gardés pour comparaison (session uniquement, jamais persistés).
@@ -105,9 +106,11 @@ class _SimulationResultScreenState extends ConsumerState<SimulationResultScreen>
                   value: MoneyFormat.format(r.target, cur),
                 ),
                 StatTile(
-                  label: 'Épargne ${r.input.frequency.perPeriod}',
+                  label: r.isVariable ? 'Par versement' : 'Épargne ${r.input.frequency.perPeriod}',
                   icon: Icons.savings_outlined,
-                  value: MoneyFormat.format(r.periodicAmount, cur),
+                  value: r.isVariable && r.minAmount != r.maxAmount
+                      ? '${MoneyFormat.format(r.minAmount, cur)} à ${MoneyFormat.format(r.maxAmount, cur)}'
+                      : MoneyFormat.format(r.periodicAmount, cur),
                   tint: c.limeContainer,
                 ),
                 StatTile(
@@ -129,8 +132,13 @@ class _SimulationResultScreenState extends ConsumerState<SimulationResultScreen>
                   _kv(context, 'Total des versements prévus', MoneyFormat.format(r.totalContributions, cur)),
                   _kv(context, 'Total à la fin', MoneyFormat.format(r.finalCapital, cur), bold: true),
                   if (r.lastDate != null) _kv(context, 'Dernier versement prévu', DateFormatFr.dmy(r.lastDate!)),
-                  if (r.installments.isNotEmpty && r.installments.last.amount != r.periodicAmount)
+                  if (r.isVariable) _kv(context, 'Rythme', r.input.rhythm.describe()),
+                  if (!r.isVariable && r.installments.isNotEmpty && r.installments.last.amount != r.periodicAmount)
                     _kv(context, 'Montant du dernier versement', MoneyFormat.format(r.installments.last.amount, cur)),
+                  if (r.isVariable) ...[
+                    const SizedBox(height: Space.xs),
+                    InstallmentBars(amounts: [for (final i in r.installments) i.amount]),
+                  ],
                 ],
               ),
             ),

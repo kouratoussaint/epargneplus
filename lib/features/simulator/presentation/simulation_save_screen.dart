@@ -9,6 +9,7 @@ import '../../../core/engine/engine.dart';
 import '../../../core/feedback/feedback_service.dart';
 import '../../../core/prefs/app_prefs.dart';
 import '../../../design_system/design_system.dart';
+import '../../projects/presentation/rhythm_editor.dart';
 import '../../projects/data/project_repository.dart';
 import '../../projects/domain/project.dart';
 import 'simulation_form_screen.dart';
@@ -166,7 +167,7 @@ class _SimulationSaveScreenState extends ConsumerState<SimulationSaveScreen> {
                               child: Text(
                                 r.installments.isEmpty
                                     ? 'Objectif ${MoneyFormat.format(r.target, cur)} déjà couvert par l’épargne initiale.'
-                                    : 'Vous prévoyez ${MoneyFormat.format(r.periodicAmount, cur)} ${r.input.frequency.perPeriod} '
+                                    : 'Vous prévoyez ${planAmountLabel(r, cur)} '
                                           'pendant ${durationLabel(r)} (jusqu’au ${DateFormatFr.dmy(r.lastDate!)}) '
                                           'pour atteindre ${MoneyFormat.format(r.target, cur)}'
                                           '${r.initial > 0 ? ', dont ${MoneyFormat.format(r.initial, cur)} d’épargne initiale' : ''}.',

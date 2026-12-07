@@ -1,6 +1,7 @@
 import '../dates/civil_date.dart';
 import '../dates/date_format_fr.dart';
 import 'engine_errors.dart';
+import 'rhythm.dart';
 import 'schedule.dart';
 
 enum SimulationMode {
@@ -52,6 +53,7 @@ class SimulationInput {
     this.periods,
     this.anchorDay,
     this.customDates,
+    this.rhythm = PlanRhythm.regular,
   });
 
   final SimulationMode mode;
@@ -68,6 +70,10 @@ class SimulationInput {
   final int? anchorDay;
   final List<CivilDate>? customDates;
 
+  /// Rythme des versements (régulier par défaut). Progressif et saisonnier : mode « montant » ;
+  /// proportionnel aux revenus : mode « durée ».
+  final PlanRhythm rhythm;
+
   Schedule get schedule =>
       Schedule(frequency: frequency, firstDue: firstDue, anchorDay: anchorDay, customDates: customDates);
 
@@ -81,6 +87,7 @@ class SimulationInput {
     int? periodic,
     CivilDate? targetDate,
     int? periods,
+    PlanRhythm? rhythm,
   }) => SimulationInput(
     mode: mode ?? this.mode,
     frequency: frequency ?? this.frequency,
@@ -93,6 +100,7 @@ class SimulationInput {
     periods: periods ?? this.periods,
     anchorDay: anchorDay,
     customDates: customDates,
+    rhythm: rhythm ?? this.rhythm,
   );
 }
 
@@ -128,12 +136,18 @@ class SimulationResult {
   CivilDate? get lastDate => installments.isEmpty ? null : installments.last.dueDate;
   bool get alreadyReached => warnings.contains(SimulationWarning.alreadyReached);
 
+  /// Plus petit et plus grand versement prévu (égaux pour un rythme régulier hors dernier versement).
+  int get minAmount => installments.isEmpty ? 0 : installments.map((i) => i.amount).reduce((a, b) => a < b ? a : b);
+  int get maxAmount => installments.isEmpty ? 0 : installments.map((i) => i.amount).reduce((a, b) => a > b ? a : b);
+  bool get isVariable => !input.rhythm.isRegular;
+
   /// Montant cible du plan (mode capital : capital final).
   int get target => mode == SimulationMode.capital ? finalCapital : input.target;
 }
 
 void _checkCommon(SimulationInput i) {
   checkAmount('épargne initiale', i.initial, allowZero: true);
+  i.rhythm.validate();
   if (i.firstDue < i.startDate) {
     throw const InvalidDateOrderError('Le 1er versement ne peut pas être prévu avant le début de l’épargne.');
   }
@@ -166,6 +180,9 @@ List<String> _assumptions(SimulationInput i) => [
   'Aucun intérêt, frais ni rendement n’est pris en compte.',
   'Versements prévus selon une fréquence ${i.frequency.label.toLowerCase()}, sur le calendrier réel.',
   'Début de l’épargne le ${DateFormatFr.dmy(i.startDate)} ; 1er versement prévu le ${DateFormatFr.dmy(i.firstDue)}.',
+  if (!i.rhythm.isRegular) 'Rythme : ${i.rhythm.describe()}.',
+  if (i.rhythm.kind == RhythmKind.proportional)
+    'Prévision fondée sur les revenus que vous avez indiqués : ils ne sont jamais considérés comme garantis.',
   if (i.initial > 0) 'L’épargne initiale est comptée une seule fois.',
   'Simulation indicative : aucun argent n’est déplacé.',
 ];
@@ -193,9 +210,25 @@ SimulationResult simulateAmount(SimulationInput input) {
   if (targetDate < input.startDate) {
     throw const InvalidDateOrderError('La date objectif doit suivre le début de l’épargne.');
   }
+  if (input.rhythm.kind == RhythmKind.proportional) {
+    throw const InvalidDateOrderError('Le rythme selon vos revenus fixe le montant : choisissez « Fixer un montant ».');
+  }
   final dates = generateDates(input.schedule, targetDate);
   final n = dates.length;
   if (n == 0) throw WindowTooShortError(firstDue: input.firstDue, targetDate: targetDate);
+  if (input.rhythm.isWeighted) {
+    final amounts = distributeByWeight(remaining, [for (var k = 0; k < n; k++) input.rhythm.weight(k, dates[k])]);
+    final inst = _build(dates, input.initial, (k, _) => amounts[k]);
+    if (inst.length < n) warnings.add(SimulationWarning.fewerInstallmentsThanPeriods);
+    return SimulationResult(
+      input: input,
+      installments: inst,
+      periodicAmount: inst.isEmpty ? 0 : inst.first.amount,
+      warnings: warnings,
+      assumptions: _assumptions(input),
+      eligiblePeriods: n,
+    );
+  }
   final p = ceilDiv(remaining, n);
   final inst = _build(dates, input.initial, (k, rem) => rem < p ? rem : p, cap: remaining);
   if (inst.isNotEmpty && inst.last.amount < p) warnings.add(SimulationWarning.lastInstallmentSmaller);
@@ -223,6 +256,25 @@ SimulationResult simulateDuration(SimulationInput input) {
       input: input,
       installments: const [],
       periodicAmount: input.periodic,
+      warnings: warnings,
+      assumptions: _assumptions(input),
+    );
+  }
+  if (input.rhythm.isWeighted) {
+    throw const InvalidDateOrderError('Ce rythme se calcule pour une date objectif : choisissez « Fixer une date ».');
+  }
+  if (input.rhythm.kind == RhythmKind.proportional) {
+    final dates = generateCount(input.schedule, EngineLimits.maxInstallments);
+    final inst = _build(dates, input.initial, (k, rem) {
+      final a = input.rhythm.proportionalAmount(dates[k]);
+      return a < rem ? a : rem;
+    }, cap: remaining);
+    final placed = inst.fold<int>(0, (s, i) => s + i.amount);
+    if (placed < remaining) throw TooManyInstallmentsError(EngineLimits.maxInstallments + 1);
+    return SimulationResult(
+      input: input,
+      installments: inst,
+      periodicAmount: inst.isEmpty ? 0 : inst.first.amount,
       warnings: warnings,
       assumptions: _assumptions(input),
     );

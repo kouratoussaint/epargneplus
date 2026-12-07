@@ -9,6 +9,7 @@ import '../../../core/engine/engine.dart';
 import '../../../core/feedback/feedback_service.dart';
 import '../../../core/prefs/app_prefs.dart';
 import '../../../design_system/design_system.dart';
+import 'rhythm_editor.dart';
 import '../data/project_repository.dart';
 import '../domain/project.dart';
 
@@ -39,6 +40,7 @@ PlanPreview computePlanPreview({
   required Frequency frequency,
   required CivilDate? targetDate,
   required int? periodic,
+  PlanRhythm rhythm = PlanRhythm.regular,
 }) {
   if (choice == PlanChoice.free) return const PlanPreview();
   if (target == null || target <= 0) return const PlanPreview(error: 'Indiquez un montant cible supérieur à zéro.');
@@ -57,6 +59,7 @@ PlanPreview computePlanPreview({
             target: target,
             initial: initial,
             targetDate: targetDate,
+            rhythm: rhythm,
           ),
         ),
       );
@@ -71,14 +74,28 @@ PlanPreview computePlanPreview({
           target: target,
           initial: initial,
           periodic: periodic ?? 0,
+          rhythm: rhythm,
         ),
       ),
     );
   } on WindowTooShortError catch (e) {
     return PlanPreview(error: e.message, suggestFirstDueToday: true);
+  } on ZeroContributionError catch (e) {
+    return PlanPreview(
+      error: rhythm.kind == RhythmKind.proportional
+          ? 'Indiquez vos revenus (au moins un mois supérieur à zéro).'
+          : e.message,
+    );
   } on EngineError catch (e) {
     return PlanPreview(error: e.message);
   }
+}
+
+/// Rythme compatible avec le choix : progressif et saisonnier pour une date, revenus pour un montant.
+PlanRhythm rhythmFor(PlanChoice choice, PlanRhythm r) {
+  if (choice == PlanChoice.byDate && r.kind == RhythmKind.proportional) return PlanRhythm.regular;
+  if (choice == PlanChoice.byAmount && r.isWeighted) return PlanRhythm.regular;
+  return r;
 }
 
 class ProjectFormScreen extends ConsumerStatefulWidget {
@@ -101,6 +118,7 @@ class _ProjectFormScreenState extends ConsumerState<ProjectFormScreen> {
   late Currency _currency = Currency.byCode(ref.read(prefsProvider).currency);
   late CivilDate _start = ref.read(clockProvider).today();
   PlanChoice _choice = PlanChoice.byDate;
+  PlanRhythm _rhythm = PlanRhythm.regular;
   Frequency _frequency = Frequency.monthly;
   CivilDate? _firstDue;
   CivilDate? _targetDate;
@@ -154,6 +172,11 @@ class _ProjectFormScreenState extends ConsumerState<ProjectFormScreen> {
       _choice = PlanChoice.values.firstWhere((c) => c.name == d['choice'], orElse: () => PlanChoice.byDate);
       _frequency = Frequency.values.firstWhere((f) => f.id == d['frequency'], orElse: () => Frequency.monthly);
       _targetDate = CivilDate.tryParse(d['targetDate'] as String?);
+      try {
+        _rhythm = PlanRhythm.fromJson(d['rhythm'] as String?);
+      } on Object {
+        _rhythm = PlanRhythm.regular;
+      }
       _draftRestored = true;
       _dirty = true;
     });
@@ -174,6 +197,7 @@ class _ProjectFormScreenState extends ConsumerState<ProjectFormScreen> {
     'choice': _choice.name,
     'frequency': _frequency.id,
     'targetDate': _targetDate?.toIso(),
+    'rhythm': _rhythm.toJson(),
   });
 
   Future<void> _discardDraft() => ref.read(draftStoreProvider).clear(_draftName);
@@ -223,6 +247,7 @@ class _ProjectFormScreenState extends ConsumerState<ProjectFormScreen> {
     frequency: _frequency,
     targetDate: _targetDate,
     periodic: MoneyField.valueOf(_periodic, _currency),
+    rhythm: rhythmFor(_choice, _rhythm),
   );
 
   Future<void> _save() async {
@@ -598,13 +623,23 @@ class _ProjectFormScreenState extends ConsumerState<ProjectFormScreen> {
               }),
             ),
           )
-        else
+        else if (rhythmFor(_choice, _rhythm).kind != RhythmKind.proportional)
           FieldRow(
             label: 'Montant par période',
             icon: Icons.account_balance_wallet_outlined,
             required: true,
             child: MoneyField(controller: _periodic, currency: _currency, onChanged: (_) => setState(() {})),
           ),
+        RhythmEditor(
+          key: ValueKey(_choice),
+          forTargetDate: _choice == PlanChoice.byDate,
+          value: rhythmFor(_choice, _rhythm),
+          currency: _currency,
+          onChanged: (r) => setState(() {
+            _rhythm = r;
+            _dirty = true;
+          }),
+        ),
         if (r != null) _PlanPreviewCard(result: r, currency: _currency, choice: _choice),
         if (preview.error != null && (_showErrors || _targetDate != null || _periodic.text.isNotEmpty)) ...[
           InlineMessage(text: preview.error!, tone: ChipTone.warning),
@@ -656,6 +691,11 @@ class _PlanPreviewCard extends StatelessWidget {
     String text;
     if (result.alreadyReached) {
       text = 'Votre épargne initiale couvre déjà l’objectif. Objectif atteint !';
+    } else if (result.isVariable) {
+      text =
+          'De ${MoneyFormat.format(result.minAmount, currency)} à ${MoneyFormat.format(result.maxAmount, currency)} '
+          'par versement (${result.input.rhythm.describe().toLowerCase()}), en ${result.periods} versement(s), '
+          'objectif atteint le ${DateFormatFr.dmy(result.lastDate!)}.';
     } else if (choice == PlanChoice.byDate) {
       text =
           'Pour atteindre votre objectif, prévoyez ${MoneyFormat.format(result.periodicAmount, currency)} ${f.perPeriod} '
@@ -689,6 +729,10 @@ class _PlanPreviewCard extends StatelessWidget {
                   Text(text, style: context.text.bodyMedium?.copyWith(color: c.textPrimary)),
                   if (result.warnings.contains(SimulationWarning.lastInstallmentSmaller))
                     Text('Le dernier versement est ajusté pour tomber juste.', style: context.text.bodySmall),
+                  if (result.isVariable) ...[
+                    const SizedBox(height: Space.xs),
+                    InstallmentBars(amounts: [for (final i in result.installments) i.amount]),
+                  ],
                 ],
               ),
             ),

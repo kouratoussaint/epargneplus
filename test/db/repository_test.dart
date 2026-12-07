@@ -482,6 +482,7 @@ void main() {
       idempotencyKey: 'm2',
     );
     // Retour à une base au schéma 1 (sans colonne d'heure).
+    await fdb.customStatement('ALTER TABLE plan_versions DROP COLUMN rhythm');
     await fdb.customStatement('DROP TABLE budget_allocations');
     await fdb.customStatement('DROP TABLE budgets');
     await fdb.customStatement('ALTER TABLE ledger_entries DROP COLUMN effective_time');
@@ -518,6 +519,7 @@ void main() {
       ),
       plan: monthlyPlan(target: 500000),
     );
+    await fdb.customStatement('ALTER TABLE plan_versions DROP COLUMN rhythm');
     await fdb.customStatement('DROP TABLE budget_allocations');
     await fdb.customStatement('DROP TABLE budgets');
     await fdb.customStatement('PRAGMA user_version = 2');
@@ -531,6 +533,68 @@ void main() {
       MonthBudget(month: '2027-01', currency: Currency.xof, available: 50000, allocations: {id: 30000}),
     );
     expect((await budgets.load('2027-01'))!.allocations, {id: 30000});
+    expect(await fdb.integrityProblems(), isEmpty);
+    await fdb.close();
+    await dir.delete(recursive: true);
+  });
+
+  test('rythme du plan : enregistré, relu, conservé au réajustement ; migration v3 → v4', () async {
+    final dir = await Directory.systemTemp.createTemp('epargne_mig4');
+    final file = File('${dir.path}/epargne.sqlite');
+    var fdb = AppDatabase(NativeDatabase(file));
+    var frepo = ProjectRepository(fdb, clock);
+    final old = await (() async {
+      final id = frepo.newId();
+      await frepo.createProject(
+        ProjectDraft(
+          id: id,
+          name: 'Ancien',
+          category: ProjectCategory.other,
+          currency: Currency.xof,
+          target: 120000,
+          initial: 0,
+          initialDate: d('2027-01-01'),
+        ),
+        plan: monthlyPlan(target: 120000),
+      );
+      return id;
+    })();
+    await fdb.customStatement('ALTER TABLE plan_versions DROP COLUMN rhythm');
+    await fdb.customStatement('PRAGMA user_version = 3');
+    await fdb.close();
+
+    fdb = AppDatabase(NativeDatabase(file));
+    frepo = ProjectRepository(fdb, clock);
+    expect((await frepo.load(old))!.plan!.rhythm, PlanRhythm.regular);
+
+    final seasonal = PlanRhythm.seasonal(highMonths: {10, 11}, highPct: 200, lowMonths: {7}, lowPct: 0);
+    final id = frepo.newId();
+    await frepo.createProject(
+      ProjectDraft(
+        id: id,
+        name: 'Récolte',
+        category: ProjectCategory.business,
+        currency: Currency.xof,
+        target: 600000,
+        initial: 0,
+        initialDate: d('2027-01-01'),
+      ),
+      plan: simulateAmount(
+        SimulationInput(
+          mode: SimulationMode.amount,
+          frequency: Frequency.monthly,
+          startDate: d('2027-01-01'),
+          firstDue: d('2027-01-31'),
+          target: 600000,
+          targetDate: d('2027-12-31'),
+          rhythm: seasonal,
+        ),
+      ),
+    );
+    final s = (await frepo.load(id))!;
+    expect(s.plan!.rhythm, seasonal);
+    expect(s.plan!.toSpec().rhythm, seasonal);
+    expect(s.plan!.installments.where((i) => i.dueDate.month == 7), isEmpty);
     expect(await fdb.integrityProblems(), isEmpty);
     await fdb.close();
     await dir.delete(recursive: true);

@@ -23,7 +23,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Version du schéma. Toute évolution ajoute une étape dans [migration]
   /// et un test de migration ; aucune donnée n'est jamais recréée à vide.
-  static const currentSchemaVersion = 3;
+  static const currentSchemaVersion = 4;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -50,6 +50,10 @@ class AppDatabase extends _$AppDatabase {
       if (from < 3) {
         await m.createTable(budgets);
         await m.createTable(budgetAllocations);
+      }
+      // v4 : rythme des versements (progressif, saisonnier, selon les revenus) ; existant = régulier.
+      if (from < 4) {
+        await m.addColumn(planVersions, planVersions.rhythm);
       }
     },
     beforeOpen: (details) async {

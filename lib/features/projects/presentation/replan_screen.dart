@@ -6,6 +6,7 @@ import '../../../app/providers.dart';
 import '../../../app/services.dart';
 import '../../../core/engine/engine.dart';
 import '../../../design_system/design_system.dart';
+import 'rhythm_editor.dart';
 import '../data/project_repository.dart';
 import '../domain/project.dart';
 
@@ -57,6 +58,7 @@ class _ReplanScreenState extends ConsumerState<ReplanScreen> {
             anchorDay: today.day,
             amount: spec.amount,
             targetDate: spec.targetDate,
+            rhythm: spec.rhythm,
           )
         : spec;
     try {
@@ -91,7 +93,7 @@ class _ReplanScreenState extends ConsumerState<ReplanScreen> {
       title: 'Appliquer ce nouveau plan ?',
       message: p.reached
           ? 'Votre épargne couvre l’objectif : aucun versement ne sera plus prévu.'
-          : 'Nouveau plan : ${MoneyFormat.format(p.newAmount, cur)} ${p.result.input.frequency.perPeriod}, '
+          : 'Nouveau plan : ${planAmountLabel(p.result, cur)}, '
                 '${p.result.periods} versement(s) prévu(s), fin le ${DateFormatFr.dmy(p.newEnd!)}.\n'
                 'L’historique et les versions précédentes sont conservés ; les rappels seront reprogrammés.',
       confirm: 'Appliquer',
@@ -124,7 +126,13 @@ class _ReplanScreenState extends ConsumerState<ReplanScreen> {
     final c = context.colors;
     final cur = s.currency;
     final hasPlan = s.plan != null && s.plan!.installments.isNotEmpty;
-    final policies = hasPlan ? ReplanPolicy.values : [ReplanPolicy.custom];
+    final rhythm = s.plan?.rhythm ?? PlanRhythm.regular;
+    final policies = !hasPlan
+        ? [ReplanPolicy.custom]
+        : [
+            for (final p in ReplanPolicy.values)
+              if (!(p == ReplanPolicy.keepAmount && rhythm.isWeighted)) p,
+          ];
     final selected = _policy ?? policies.first;
     final (proposal, error) = _compute(s, selected, today);
     return Scaffold(
@@ -149,7 +157,7 @@ class _ReplanScreenState extends ConsumerState<ReplanScreen> {
                         ),
                         if (hasPlan)
                           Text(
-                            'Plan actuel : ${MoneyFormat.format(s.plan!.amount, cur)} ${s.plan!.frequency.perPeriod}, fin ${DateFormatFr.dmy(s.plannedEnd!)}',
+                            'Plan actuel : ${versionAmountLabel(s.plan!.amount, s.plan!.frequency, [for (final i in s.plan!.installments) i.planned], s.plan!.rhythm, cur)}, fin ${DateFormatFr.dmy(s.plannedEnd!)}',
                             style: context.text.bodySmall,
                           ),
                       ],
@@ -178,8 +186,13 @@ class _ReplanScreenState extends ConsumerState<ReplanScreen> {
                                 title: Text(pol.label, style: context.text.titleSmall),
                                 subtitle: Text(switch (pol) {
                                   ReplanPolicy.keepDate =>
-                                    'Même date de fin, montant recalculé sur les versements restants.',
-                                  ReplanPolicy.keepAmount => 'Même montant par période, durée et date recalculées.',
+                                    rhythm.isWeighted
+                                        ? 'Même date de fin, même rythme (${rhythm.describe().toLowerCase()}), montants recalculés.'
+                                        : 'Même date de fin, montant recalculé sur les versements restants.',
+                                  ReplanPolicy.keepAmount =>
+                                    rhythm.kind == RhythmKind.proportional
+                                        ? 'Même part de vos revenus déclarés, durée et date recalculées.'
+                                        : 'Même montant par période, durée et date recalculées.',
                                   ReplanPolicy.custom => 'Choisissez la fréquence et un montant ou une nouvelle date.',
                                 }, style: context.text.bodySmall),
                               ),
@@ -327,7 +340,7 @@ class _Comparison extends StatelessWidget {
               ],
               col(
                 'Nouveau plan',
-                '${MoneyFormat.format(p.newAmount, currency)} ${p.result.input.frequency.perPeriod}',
+                planAmountLabel(p.result, currency),
                 'Fin ${DateFormatFr.dmy(p.newEnd!)}',
                 '${p.result.periods} versement(s) prévu(s)',
                 highlight: true,
@@ -335,7 +348,7 @@ class _Comparison extends StatelessWidget {
             ],
           ),
         ),
-        if (hasPlan) ...[
+        if (hasPlan && !p.result.isVariable) ...[
           const SizedBox(height: Space.xs),
           Text(
             'Différence : ${diff(p.amountDifference)} par période'

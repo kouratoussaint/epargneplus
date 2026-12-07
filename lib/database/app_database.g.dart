@@ -874,6 +874,15 @@ class $PlanVersionsTable extends PlanVersions with TableInfo<$PlanVersionsTable,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _rhythmMeta = const VerificationMeta('rhythm');
+  @override
+  late final GeneratedColumn<String> rhythm = GeneratedColumn<String>(
+    'rhythm',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -891,6 +900,7 @@ class $PlanVersionsTable extends PlanVersions with TableInfo<$PlanVersionsTable,
     effectiveAt,
     createdAt,
     reason,
+    rhythm,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -975,6 +985,9 @@ class $PlanVersionsTable extends PlanVersions with TableInfo<$PlanVersionsTable,
     } else if (isInserting) {
       context.missing(_reasonMeta);
     }
+    if (data.containsKey('rhythm')) {
+      context.handle(_rhythmMeta, rhythm.isAcceptableOrUnknown(data['rhythm']!, _rhythmMeta));
+    }
     return context;
   }
 
@@ -999,6 +1012,7 @@ class $PlanVersionsTable extends PlanVersions with TableInfo<$PlanVersionsTable,
       effectiveAt: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}effective_at'])!,
       createdAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}created_at'])!,
       reason: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}reason'])!,
+      rhythm: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}rhythm']),
     );
   }
 
@@ -1024,6 +1038,9 @@ class PlanVersionRow extends DataClass implements Insertable<PlanVersionRow> {
   final String effectiveAt;
   final int createdAt;
   final String reason;
+
+  /// Rythme des versements (JSON, schéma v4) ; absent = régulier.
+  final String? rhythm;
   const PlanVersionRow({
     required this.id,
     required this.projectId,
@@ -1040,6 +1057,7 @@ class PlanVersionRow extends DataClass implements Insertable<PlanVersionRow> {
     required this.effectiveAt,
     required this.createdAt,
     required this.reason,
+    this.rhythm,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1063,6 +1081,9 @@ class PlanVersionRow extends DataClass implements Insertable<PlanVersionRow> {
     map['effective_at'] = Variable<String>(effectiveAt);
     map['created_at'] = Variable<int>(createdAt);
     map['reason'] = Variable<String>(reason);
+    if (!nullToAbsent || rhythm != null) {
+      map['rhythm'] = Variable<String>(rhythm);
+    }
     return map;
   }
 
@@ -1083,6 +1104,7 @@ class PlanVersionRow extends DataClass implements Insertable<PlanVersionRow> {
       effectiveAt: Value(effectiveAt),
       createdAt: Value(createdAt),
       reason: Value(reason),
+      rhythm: rhythm == null && nullToAbsent ? const Value.absent() : Value(rhythm),
     );
   }
 
@@ -1104,6 +1126,7 @@ class PlanVersionRow extends DataClass implements Insertable<PlanVersionRow> {
       effectiveAt: serializer.fromJson<String>(json['effectiveAt']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
       reason: serializer.fromJson<String>(json['reason']),
+      rhythm: serializer.fromJson<String?>(json['rhythm']),
     );
   }
   @override
@@ -1125,6 +1148,7 @@ class PlanVersionRow extends DataClass implements Insertable<PlanVersionRow> {
       'effectiveAt': serializer.toJson<String>(effectiveAt),
       'createdAt': serializer.toJson<int>(createdAt),
       'reason': serializer.toJson<String>(reason),
+      'rhythm': serializer.toJson<String?>(rhythm),
     };
   }
 
@@ -1144,6 +1168,7 @@ class PlanVersionRow extends DataClass implements Insertable<PlanVersionRow> {
     String? effectiveAt,
     int? createdAt,
     String? reason,
+    Value<String?> rhythm = const Value.absent(),
   }) => PlanVersionRow(
     id: id ?? this.id,
     projectId: projectId ?? this.projectId,
@@ -1160,6 +1185,7 @@ class PlanVersionRow extends DataClass implements Insertable<PlanVersionRow> {
     effectiveAt: effectiveAt ?? this.effectiveAt,
     createdAt: createdAt ?? this.createdAt,
     reason: reason ?? this.reason,
+    rhythm: rhythm.present ? rhythm.value : this.rhythm,
   );
   PlanVersionRow copyWithCompanion(PlanVersionsCompanion data) {
     return PlanVersionRow(
@@ -1178,6 +1204,7 @@ class PlanVersionRow extends DataClass implements Insertable<PlanVersionRow> {
       effectiveAt: data.effectiveAt.present ? data.effectiveAt.value : this.effectiveAt,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       reason: data.reason.present ? data.reason.value : this.reason,
+      rhythm: data.rhythm.present ? data.rhythm.value : this.rhythm,
     );
   }
 
@@ -1198,7 +1225,8 @@ class PlanVersionRow extends DataClass implements Insertable<PlanVersionRow> {
           ..write('baselineMinor: $baselineMinor, ')
           ..write('effectiveAt: $effectiveAt, ')
           ..write('createdAt: $createdAt, ')
-          ..write('reason: $reason')
+          ..write('reason: $reason, ')
+          ..write('rhythm: $rhythm')
           ..write(')'))
         .toString();
   }
@@ -1220,6 +1248,7 @@ class PlanVersionRow extends DataClass implements Insertable<PlanVersionRow> {
     effectiveAt,
     createdAt,
     reason,
+    rhythm,
   );
   @override
   bool operator ==(Object other) =>
@@ -1239,7 +1268,8 @@ class PlanVersionRow extends DataClass implements Insertable<PlanVersionRow> {
           other.baselineMinor == this.baselineMinor &&
           other.effectiveAt == this.effectiveAt &&
           other.createdAt == this.createdAt &&
-          other.reason == this.reason);
+          other.reason == this.reason &&
+          other.rhythm == this.rhythm);
 }
 
 class PlanVersionsCompanion extends UpdateCompanion<PlanVersionRow> {
@@ -1258,6 +1288,7 @@ class PlanVersionsCompanion extends UpdateCompanion<PlanVersionRow> {
   final Value<String> effectiveAt;
   final Value<int> createdAt;
   final Value<String> reason;
+  final Value<String?> rhythm;
   final Value<int> rowid;
   const PlanVersionsCompanion({
     this.id = const Value.absent(),
@@ -1275,6 +1306,7 @@ class PlanVersionsCompanion extends UpdateCompanion<PlanVersionRow> {
     this.effectiveAt = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.reason = const Value.absent(),
+    this.rhythm = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PlanVersionsCompanion.insert({
@@ -1293,6 +1325,7 @@ class PlanVersionsCompanion extends UpdateCompanion<PlanVersionRow> {
     required String effectiveAt,
     required int createdAt,
     required String reason,
+    this.rhythm = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        projectId = Value(projectId),
@@ -1323,6 +1356,7 @@ class PlanVersionsCompanion extends UpdateCompanion<PlanVersionRow> {
     Expression<String>? effectiveAt,
     Expression<int>? createdAt,
     Expression<String>? reason,
+    Expression<String>? rhythm,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1341,6 +1375,7 @@ class PlanVersionsCompanion extends UpdateCompanion<PlanVersionRow> {
       if (effectiveAt != null) 'effective_at': effectiveAt,
       if (createdAt != null) 'created_at': createdAt,
       if (reason != null) 'reason': reason,
+      if (rhythm != null) 'rhythm': rhythm,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1361,6 +1396,7 @@ class PlanVersionsCompanion extends UpdateCompanion<PlanVersionRow> {
     Value<String>? effectiveAt,
     Value<int>? createdAt,
     Value<String>? reason,
+    Value<String?>? rhythm,
     Value<int>? rowid,
   }) {
     return PlanVersionsCompanion(
@@ -1379,6 +1415,7 @@ class PlanVersionsCompanion extends UpdateCompanion<PlanVersionRow> {
       effectiveAt: effectiveAt ?? this.effectiveAt,
       createdAt: createdAt ?? this.createdAt,
       reason: reason ?? this.reason,
+      rhythm: rhythm ?? this.rhythm,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1431,6 +1468,9 @@ class PlanVersionsCompanion extends UpdateCompanion<PlanVersionRow> {
     if (reason.present) {
       map['reason'] = Variable<String>(reason.value);
     }
+    if (rhythm.present) {
+      map['rhythm'] = Variable<String>(rhythm.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1455,6 +1495,7 @@ class PlanVersionsCompanion extends UpdateCompanion<PlanVersionRow> {
           ..write('effectiveAt: $effectiveAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('reason: $reason, ')
+          ..write('rhythm: $rhythm, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4927,6 +4968,7 @@ typedef $$PlanVersionsTableCreateCompanionBuilder = PlanVersionsCompanion Functi
   required String effectiveAt,
   required int createdAt,
   required String reason,
+  Value<String?> rhythm,
   Value<int> rowid,
 });
 typedef $$PlanVersionsTableUpdateCompanionBuilder = PlanVersionsCompanion Function({
@@ -4945,6 +4987,7 @@ typedef $$PlanVersionsTableUpdateCompanionBuilder = PlanVersionsCompanion Functi
   Value<String> effectiveAt,
   Value<int> createdAt,
   Value<String> reason,
+  Value<String?> rhythm,
   Value<int> rowid,
 });
 
@@ -5024,6 +5067,9 @@ class $$PlanVersionsTableFilterComposer extends Composer<_$AppDatabase, $PlanVer
 
   ColumnFilters<String> get reason =>
       $composableBuilder(column: $table.reason, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get rhythm =>
+      $composableBuilder(column: $table.rhythm, builder: (column) => ColumnFilters(column));
 
   $$ProjectsTableFilterComposer get projectId {
     final $$ProjectsTableFilterComposer composer = $composerBuilder(
@@ -5111,6 +5157,9 @@ class $$PlanVersionsTableOrderingComposer extends Composer<_$AppDatabase, $PlanV
   ColumnOrderings<String> get reason =>
       $composableBuilder(column: $table.reason, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get rhythm =>
+      $composableBuilder(column: $table.rhythm, builder: (column) => ColumnOrderings(column));
+
   $$ProjectsTableOrderingComposer get projectId {
     final $$ProjectsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -5168,6 +5217,8 @@ class $$PlanVersionsTableAnnotationComposer extends Composer<_$AppDatabase, $Pla
   GeneratedColumn<int> get createdAt => $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
   GeneratedColumn<String> get reason => $composableBuilder(column: $table.reason, builder: (column) => column);
+
+  GeneratedColumn<String> get rhythm => $composableBuilder(column: $table.rhythm, builder: (column) => column);
 
   $$ProjectsTableAnnotationComposer get projectId {
     final $$ProjectsTableAnnotationComposer composer = $composerBuilder(
@@ -5246,6 +5297,7 @@ class $$PlanVersionsTableTableManager
                 Value<String> effectiveAt = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<String> reason = const Value.absent(),
+                Value<String?> rhythm = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PlanVersionsCompanion(
                 id: id,
@@ -5263,6 +5315,7 @@ class $$PlanVersionsTableTableManager
                 effectiveAt: effectiveAt,
                 createdAt: createdAt,
                 reason: reason,
+                rhythm: rhythm,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5282,6 +5335,7 @@ class $$PlanVersionsTableTableManager
                 required String effectiveAt,
                 required int createdAt,
                 required String reason,
+                Value<String?> rhythm = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PlanVersionsCompanion.insert(
                 id: id,
@@ -5299,6 +5353,7 @@ class $$PlanVersionsTableTableManager
                 effectiveAt: effectiveAt,
                 createdAt: createdAt,
                 reason: reason,
+                rhythm: rhythm,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

@@ -363,6 +363,14 @@ class _Detail extends ConsumerWidget {
               action: s.plan?.installments.isNotEmpty ?? false ? 'Voir tout' : null,
               onAction: () => context.push('/projects/${s.id}/schedule'),
             ),
+            if (s.plan != null && s.plan!.installments.isNotEmpty && !s.plan!.rhythm.isRegular)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Space.xs),
+                child: InlineMessage(
+                  icon: Icons.stacked_line_chart_rounded,
+                  text: 'Rythme ${s.plan!.rhythm.kind.label.toLowerCase()} : ${s.plan!.rhythm.describe()}.',
+                ),
+              ),
             if (s.plan == null || s.plan!.installments.isEmpty)
               const InlineMessage(
                 text: 'Épargne libre : aucun calendrier de versements. Vous pouvez en définir un via « Réajuster le plan ».',

@@ -66,6 +66,10 @@ class BackupService {
       tables['budget_allocations'] = tables['budget_allocations'] ?? <dynamic>[];
       schema = 3;
     }
+    if (schema < 4) {
+      // v4 : rythme facultatif (absent = régulier).
+      schema = 4;
+    }
     return {...payload, 'schemaVersion': schema, 'tables': tables};
   }
 
@@ -114,6 +118,7 @@ class BackupService {
         if (!pids.contains(v.projectId)) throw const BackupIntegrityError('Plan sans projet.');
         Frequency.byId(v.frequency);
         CivilDate.parse(v.startDate);
+        PlanRhythm.fromJson(v.rhythm);
       }
       for (final i in inst) {
         if (!vids.contains(i.planId) || i.plannedMinor <= 0) throw const BackupIntegrityError('Échéance invalide.');
