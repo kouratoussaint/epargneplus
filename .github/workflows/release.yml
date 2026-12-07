@@ -1,9 +1,12 @@
 name: Publication
 
 # Publie une version (tag vX.Y.Z) sur GitHub Releases avec les APK signés et update.json.
+# Déclenchement : publication d'une Release depuis le site GitHub (le workflow la complète), ou poussée du tag.
 # Requiert les secrets EPARGNE_KEYSTORE_BASE64, EPARGNE_KEYSTORE_PASSWORD, EPARGNE_KEY_ALIAS
 # (voir docs/PUBLICATION_MISES_A_JOUR.md). Sans eux, la tâche s'arrête sans erreur.
 on:
+  release:
+    types: [published]
   push:
     tags: ['v*.*.*']
   workflow_dispatch:
@@ -12,7 +15,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:

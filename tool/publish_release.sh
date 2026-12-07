@@ -91,8 +91,26 @@ print("l'application installée vérifie aussi la signature avant toute mise à 
 PY
 )
 
-ID=$(gh api "repos/$REPO/releases" -f tag_name="$TAG" -f target_commitish="$TARGET_COMMIT" \
-  -f name="Épargne+ $NAME" -f body="$BODY" -F draft=true -F prerelease=false --jq .id)
+# Release déjà créée (par exemple depuis le site GitHub) : on la complète ; sinon brouillon puis publication.
+ID=$(gh api "repos/$REPO/releases/tags/$TAG" --jq .id 2>/dev/null) || ID=""
+if [[ "$ID" =~ ^[0-9]+$ ]]; then
+  CURRENT_BODY=$(gh api "repos/$REPO/releases/$ID" --jq '.body // ""')
+  if [ -z "$CURRENT_BODY" ]; then
+    gh api --method PATCH "repos/$REPO/releases/$ID" -f body="$BODY" --jq .id > /dev/null
+  else
+    gh api --method PATCH "repos/$REPO/releases/$ID" -f body="$CURRENT_BODY
+
+$BODY" --jq .id > /dev/null
+  fi
+  # Fichiers homonymes d'une tentative précédente : remplacés.
+  for f in "$DIST"/*.apk "$DIST/update.json" "$DIST/SHA256SUMS.txt"; do
+    old=$(gh api "repos/$REPO/releases/$ID/assets" --jq ".[] | select(.name == \"$(basename "$f")\") | .id")
+    [ -z "$old" ] || gh api --method DELETE "repos/$REPO/releases/assets/$old"
+  done
+else
+  ID=$(gh api "repos/$REPO/releases" -f tag_name="$TAG" -f target_commitish="$TARGET_COMMIT" \
+    -f name="Épargne+ $NAME" -f body="$BODY" -F draft=true -F prerelease=false --jq .id)
+fi
 for f in "$DIST"/*.apk "$DIST/update.json" "$DIST/SHA256SUMS.txt"; do
   case "$f" in
     *.apk) type=application/vnd.android.package-archive ;;

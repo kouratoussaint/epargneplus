@@ -31,9 +31,11 @@ Concerne la variante **github** (APK diffusé hors Google Play). La variante **p
 1. `pubspec.yaml` : `version: X.Y.Z+N` (N strictement croissant), `CHANGELOG.md`, notes courtes destinées aux utilisateurs
    dans `release-notes/X.Y.Z.md` (affichées dans l'application et sur la page de la Release).
 2. Tests, analyse, format.
-3. **Automatique (recommandé)** : pousser le tag `vX.Y.Z` ; le workflow `Publication` construit les 4 APK, vérifie la
-   signature et le versionCode, génère `update.json` et `SHA256SUMS.txt`, crée la Release en brouillon, ajoute les fichiers
-   puis la publie (l'application ne voit jamais une version incomplète). Prérequis : les secrets ci-dessous.
+3. **Automatique (recommandé)** : sur github.com, Releases > Draft a new release > tag `vX.Y.Z` (« Create new tag on
+   publish ») sur la branche voulue > Publish release ; ou pousser le tag `vX.Y.Z`. Le workflow `Publication` construit
+   les 4 APK, vérifie la signature et le versionCode, génère `update.json` et `SHA256SUMS.txt` et les ajoute à la Release
+   (environ 15 minutes ; tant que `update.json` n'est pas joint, l'application considère qu'elle est à jour).
+   Prérequis : les secrets ci-dessous.
 4. **Manuel** (poste disposant de la clé) :
    ```bash
    export EPARGNE_KEYSTORE_PATH=/chemin/epargneplus-release.jks EPARGNE_KEYSTORE_PASSWORD=… EPARGNE_KEY_ALIAS=epargneplus
