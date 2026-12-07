@@ -6,6 +6,7 @@ import 'package:epargne_plus/core/engine/engine.dart';
 import 'package:epargne_plus/database/app_database.dart';
 import 'package:epargne_plus/features/projects/data/project_repository.dart';
 import 'package:epargne_plus/features/projects/domain/project.dart';
+import 'package:epargne_plus/features/budget/budget_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 CivilDate d(String s) => CivilDate.parse(s);
@@ -481,6 +482,8 @@ void main() {
       idempotencyKey: 'm2',
     );
     // Retour à une base au schéma 1 (sans colonne d'heure).
+    await fdb.customStatement('DROP TABLE budget_allocations');
+    await fdb.customStatement('DROP TABLE budgets');
     await fdb.customStatement('ALTER TABLE ledger_entries DROP COLUMN effective_time');
     await fdb.customStatement('PRAGMA user_version = 1');
     await fdb.close();
@@ -495,6 +498,75 @@ void main() {
     expect(await fdb.integrityProblems(), isEmpty);
     await fdb.close();
     await dir.delete(recursive: true);
+  });
+
+  test('migration v2 → v3 : tables de budget créées, données conservées', () async {
+    final dir = await Directory.systemTemp.createTemp('epargne_mig3');
+    final file = File('${dir.path}/epargne.sqlite');
+    var fdb = AppDatabase(NativeDatabase(file));
+    var frepo = ProjectRepository(fdb, clock);
+    final id = frepo.newId();
+    await frepo.createProject(
+      ProjectDraft(
+        id: id,
+        name: 'Moto',
+        category: ProjectCategory.vehicle,
+        currency: Currency.xof,
+        target: 500000,
+        initial: 20000,
+        initialDate: d('2027-01-01'),
+      ),
+      plan: monthlyPlan(target: 500000),
+    );
+    await fdb.customStatement('DROP TABLE budget_allocations');
+    await fdb.customStatement('DROP TABLE budgets');
+    await fdb.customStatement('PRAGMA user_version = 2');
+    await fdb.close();
+
+    fdb = AppDatabase(NativeDatabase(file));
+    frepo = ProjectRepository(fdb, clock);
+    expect((await frepo.load(id))!.net, 20000);
+    final budgets = BudgetRepository(fdb, clock);
+    await budgets.save(
+      MonthBudget(month: '2027-01', currency: Currency.xof, available: 50000, allocations: {id: 30000}),
+    );
+    expect((await budgets.load('2027-01'))!.allocations, {id: 30000});
+    expect(await fdb.integrityProblems(), isEmpty);
+    await fdb.close();
+    await dir.delete(recursive: true);
+  });
+
+  test('budget : enregistrement, remplacement de la répartition, refus au-delà du disponible', () async {
+    final a = await create();
+    final b = await create();
+    final budgets = BudgetRepository(db, clock);
+    await budgets.save(
+      MonthBudget(
+        month: '2027-02',
+        currency: Currency.xof,
+        available: 80000,
+        income: 200000,
+        essentials: 120000,
+        allocations: {a: 50000, b: 30000},
+      ),
+    );
+    var m = (await budgets.load('2027-02'))!;
+    expect(m.allocated, 80000);
+    expect(m.unallocated, 0);
+    expect(m.income, 200000);
+    await budgets.save(
+      MonthBudget(month: '2027-02', currency: Currency.xof, available: 80000, allocations: {a: 20000, b: 0}),
+    );
+    m = (await budgets.load('2027-02'))!;
+    expect(m.allocations, {a: 20000});
+    expect(m.income, isNull);
+    await expectLater(
+      budgets.save(MonthBudget(month: '2027-02', currency: Currency.xof, available: 10000, allocations: {a: 20000})),
+      throwsA(isA<BudgetError>().having((e) => e.code, 'code', BudgetErrorCode.overBudget)),
+    );
+    expect((await budgets.load('2027-02'))!.allocations, {a: 20000}, reason: 'rien n’est modifié en cas de refus');
+    await budgets.delete('2027-02');
+    expect(await budgets.load('2027-02'), isNull);
   });
 
   test('flux de surveillance : émet après chaque commit', () async {

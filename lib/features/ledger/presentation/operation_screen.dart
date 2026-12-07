@@ -16,9 +16,12 @@ import 'celebration.dart';
 /// Versement ou retrait déclaré : montant, date, note ; confirmation claire.
 /// Aucun paiement n'est initié. Clé d'idempotence générée à l'ouverture.
 class OperationScreen extends ConsumerStatefulWidget {
-  const OperationScreen({super.key, required this.projectId, required this.type});
+  const OperationScreen({super.key, required this.projectId, required this.type, this.initialAmount});
   final String projectId;
   final LedgerType type;
+
+  /// Montant proposé (unités mineures), par exemple la part du budget restant à verser.
+  final int? initialAmount;
   @override
   ConsumerState<OperationScreen> createState() => _OperationScreenState();
 }
@@ -26,6 +29,7 @@ class OperationScreen extends ConsumerStatefulWidget {
 class _OperationScreenState extends ConsumerState<OperationScreen> {
   late final String _key = ref.read(projectRepositoryProvider).newId();
   final _amount = TextEditingController();
+  bool _prefilled = false;
   final _note = TextEditingController();
   late CivilDate _date = ref.read(clockProvider).today();
   late int _minute = () {
@@ -151,6 +155,11 @@ class _OperationScreenState extends ConsumerState<OperationScreen> {
       );
     }
     final c = context.colors;
+    if (!_prefilled) {
+      _prefilled = true;
+      final a = widget.initialAmount;
+      if (a != null && a > 0 && _amount.text.isEmpty) _amount.text = MoneyField.textFor(a, s.currency);
+    }
     final v = MoneyField.valueOf(_amount, s.currency);
     final after = v == null ? null : (s.net + (_deposit ? v : -v));
     final notStarted = s.project.initialDate > today;

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../budget/presentation/budget_screen.dart';
 import '../../update/presentation/update_screen.dart';
 import '../../../app/providers.dart';
 import '../../../app/services.dart';
@@ -131,6 +132,7 @@ class HomeScreen extends ConsumerWidget {
                       ] else ...[
                         _SummaryCard(set: set, hidden: prefs.hideAmounts),
                         const SizedBox(height: Space.md),
+                        const BudgetHomeCard(),
                         _QuickActions(all: all),
                         SectionTitle('Mes projets', action: 'Voir tout', onAction: () => context.go('/projects')),
                         ResponsiveCardGrid(

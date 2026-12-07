@@ -5,6 +5,7 @@ export '../dates/civil_date.dart';
 export '../dates/date_format_fr.dart';
 export '../money/currency.dart';
 export '../money/money_format.dart';
+export 'budget.dart';
 export 'engine_errors.dart';
 export 'ledger.dart';
 export 'metrics.dart';

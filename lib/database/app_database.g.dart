@@ -3539,6 +3539,602 @@ class AppSettingsCompanion extends UpdateCompanion<SettingRow> {
   }
 }
 
+class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, BudgetRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BudgetsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _monthMeta = const VerificationMeta('month');
+  @override
+  late final GeneratedColumn<String> month = GeneratedColumn<String>(
+    'month',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(minTextLength: 7, maxTextLength: 7),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta('currency');
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(minTextLength: 3, maxTextLength: 3),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _availableMinorMeta = const VerificationMeta('availableMinor');
+  @override
+  late final GeneratedColumn<int> availableMinor = GeneratedColumn<int>(
+    'available_minor',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(availableMinor).isBiggerOrEqualValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _incomeMinorMeta = const VerificationMeta('incomeMinor');
+  @override
+  late final GeneratedColumn<int> incomeMinor = GeneratedColumn<int>(
+    'income_minor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _essentialsMinorMeta = const VerificationMeta('essentialsMinor');
+  @override
+  late final GeneratedColumn<int> essentialsMinor = GeneratedColumn<int>(
+    'essentials_minor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [month, currency, availableMinor, incomeMinor, essentialsMinor, updatedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'budgets';
+  @override
+  VerificationContext validateIntegrity(Insertable<BudgetRow> instance, {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('month')) {
+      context.handle(_monthMeta, month.isAcceptableOrUnknown(data['month']!, _monthMeta));
+    } else if (isInserting) {
+      context.missing(_monthMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(_currencyMeta, currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta));
+    } else if (isInserting) {
+      context.missing(_currencyMeta);
+    }
+    if (data.containsKey('available_minor')) {
+      context.handle(
+        _availableMinorMeta,
+        availableMinor.isAcceptableOrUnknown(data['available_minor']!, _availableMinorMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_availableMinorMeta);
+    }
+    if (data.containsKey('income_minor')) {
+      context.handle(_incomeMinorMeta, incomeMinor.isAcceptableOrUnknown(data['income_minor']!, _incomeMinorMeta));
+    }
+    if (data.containsKey('essentials_minor')) {
+      context.handle(
+        _essentialsMinorMeta,
+        essentialsMinor.isAcceptableOrUnknown(data['essentials_minor']!, _essentialsMinorMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta, updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {month};
+  @override
+  BudgetRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BudgetRow(
+      month: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}month'])!,
+      currency: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}currency'])!,
+      availableMinor: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}available_minor'])!,
+      incomeMinor: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}income_minor']),
+      essentialsMinor: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}essentials_minor']),
+      updatedAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}updated_at'])!,
+    );
+  }
+
+  @override
+  $BudgetsTable createAlias(String alias) {
+    return $BudgetsTable(attachedDatabase, alias);
+  }
+}
+
+class BudgetRow extends DataClass implements Insertable<BudgetRow> {
+  final String month;
+  final String currency;
+
+  /// Disponible pour épargner après les dépenses essentielles (déclaré ou calculé).
+  final int availableMinor;
+
+  /// Facultatifs : revenus et dépenses essentielles saisis pour calculer le disponible.
+  final int? incomeMinor;
+  final int? essentialsMinor;
+  final int updatedAt;
+  const BudgetRow({
+    required this.month,
+    required this.currency,
+    required this.availableMinor,
+    this.incomeMinor,
+    this.essentialsMinor,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['month'] = Variable<String>(month);
+    map['currency'] = Variable<String>(currency);
+    map['available_minor'] = Variable<int>(availableMinor);
+    if (!nullToAbsent || incomeMinor != null) {
+      map['income_minor'] = Variable<int>(incomeMinor);
+    }
+    if (!nullToAbsent || essentialsMinor != null) {
+      map['essentials_minor'] = Variable<int>(essentialsMinor);
+    }
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  BudgetsCompanion toCompanion(bool nullToAbsent) {
+    return BudgetsCompanion(
+      month: Value(month),
+      currency: Value(currency),
+      availableMinor: Value(availableMinor),
+      incomeMinor: incomeMinor == null && nullToAbsent ? const Value.absent() : Value(incomeMinor),
+      essentialsMinor: essentialsMinor == null && nullToAbsent ? const Value.absent() : Value(essentialsMinor),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory BudgetRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BudgetRow(
+      month: serializer.fromJson<String>(json['month']),
+      currency: serializer.fromJson<String>(json['currency']),
+      availableMinor: serializer.fromJson<int>(json['availableMinor']),
+      incomeMinor: serializer.fromJson<int?>(json['incomeMinor']),
+      essentialsMinor: serializer.fromJson<int?>(json['essentialsMinor']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'month': serializer.toJson<String>(month),
+      'currency': serializer.toJson<String>(currency),
+      'availableMinor': serializer.toJson<int>(availableMinor),
+      'incomeMinor': serializer.toJson<int?>(incomeMinor),
+      'essentialsMinor': serializer.toJson<int?>(essentialsMinor),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  BudgetRow copyWith({
+    String? month,
+    String? currency,
+    int? availableMinor,
+    Value<int?> incomeMinor = const Value.absent(),
+    Value<int?> essentialsMinor = const Value.absent(),
+    int? updatedAt,
+  }) => BudgetRow(
+    month: month ?? this.month,
+    currency: currency ?? this.currency,
+    availableMinor: availableMinor ?? this.availableMinor,
+    incomeMinor: incomeMinor.present ? incomeMinor.value : this.incomeMinor,
+    essentialsMinor: essentialsMinor.present ? essentialsMinor.value : this.essentialsMinor,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  BudgetRow copyWithCompanion(BudgetsCompanion data) {
+    return BudgetRow(
+      month: data.month.present ? data.month.value : this.month,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      availableMinor: data.availableMinor.present ? data.availableMinor.value : this.availableMinor,
+      incomeMinor: data.incomeMinor.present ? data.incomeMinor.value : this.incomeMinor,
+      essentialsMinor: data.essentialsMinor.present ? data.essentialsMinor.value : this.essentialsMinor,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BudgetRow(')
+          ..write('month: $month, ')
+          ..write('currency: $currency, ')
+          ..write('availableMinor: $availableMinor, ')
+          ..write('incomeMinor: $incomeMinor, ')
+          ..write('essentialsMinor: $essentialsMinor, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(month, currency, availableMinor, incomeMinor, essentialsMinor, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BudgetRow &&
+          other.month == this.month &&
+          other.currency == this.currency &&
+          other.availableMinor == this.availableMinor &&
+          other.incomeMinor == this.incomeMinor &&
+          other.essentialsMinor == this.essentialsMinor &&
+          other.updatedAt == this.updatedAt);
+}
+
+class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
+  final Value<String> month;
+  final Value<String> currency;
+  final Value<int> availableMinor;
+  final Value<int?> incomeMinor;
+  final Value<int?> essentialsMinor;
+  final Value<int> updatedAt;
+  final Value<int> rowid;
+  const BudgetsCompanion({
+    this.month = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.availableMinor = const Value.absent(),
+    this.incomeMinor = const Value.absent(),
+    this.essentialsMinor = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BudgetsCompanion.insert({
+    required String month,
+    required String currency,
+    required int availableMinor,
+    this.incomeMinor = const Value.absent(),
+    this.essentialsMinor = const Value.absent(),
+    required int updatedAt,
+    this.rowid = const Value.absent(),
+  }) : month = Value(month),
+       currency = Value(currency),
+       availableMinor = Value(availableMinor),
+       updatedAt = Value(updatedAt);
+  static Insertable<BudgetRow> custom({
+    Expression<String>? month,
+    Expression<String>? currency,
+    Expression<int>? availableMinor,
+    Expression<int>? incomeMinor,
+    Expression<int>? essentialsMinor,
+    Expression<int>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (month != null) 'month': month,
+      if (currency != null) 'currency': currency,
+      if (availableMinor != null) 'available_minor': availableMinor,
+      if (incomeMinor != null) 'income_minor': incomeMinor,
+      if (essentialsMinor != null) 'essentials_minor': essentialsMinor,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BudgetsCompanion copyWith({
+    Value<String>? month,
+    Value<String>? currency,
+    Value<int>? availableMinor,
+    Value<int?>? incomeMinor,
+    Value<int?>? essentialsMinor,
+    Value<int>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return BudgetsCompanion(
+      month: month ?? this.month,
+      currency: currency ?? this.currency,
+      availableMinor: availableMinor ?? this.availableMinor,
+      incomeMinor: incomeMinor ?? this.incomeMinor,
+      essentialsMinor: essentialsMinor ?? this.essentialsMinor,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (month.present) {
+      map['month'] = Variable<String>(month.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (availableMinor.present) {
+      map['available_minor'] = Variable<int>(availableMinor.value);
+    }
+    if (incomeMinor.present) {
+      map['income_minor'] = Variable<int>(incomeMinor.value);
+    }
+    if (essentialsMinor.present) {
+      map['essentials_minor'] = Variable<int>(essentialsMinor.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BudgetsCompanion(')
+          ..write('month: $month, ')
+          ..write('currency: $currency, ')
+          ..write('availableMinor: $availableMinor, ')
+          ..write('incomeMinor: $incomeMinor, ')
+          ..write('essentialsMinor: $essentialsMinor, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BudgetAllocationsTable extends BudgetAllocations with TableInfo<$BudgetAllocationsTable, BudgetAllocationRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BudgetAllocationsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _monthMeta = const VerificationMeta('month');
+  @override
+  late final GeneratedColumn<String> month = GeneratedColumn<String>(
+    'month',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('REFERENCES budgets (month) ON DELETE CASCADE'),
+  );
+  static const VerificationMeta _projectIdMeta = const VerificationMeta('projectId');
+  @override
+  late final GeneratedColumn<String> projectId = GeneratedColumn<String>(
+    'project_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('REFERENCES projects (id) ON DELETE CASCADE'),
+  );
+  static const VerificationMeta _amountMinorMeta = const VerificationMeta('amountMinor');
+  @override
+  late final GeneratedColumn<int> amountMinor = GeneratedColumn<int>(
+    'amount_minor',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(amountMinor).isBiggerThanValue(0),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [month, projectId, amountMinor];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'budget_allocations';
+  @override
+  VerificationContext validateIntegrity(Insertable<BudgetAllocationRow> instance, {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('month')) {
+      context.handle(_monthMeta, month.isAcceptableOrUnknown(data['month']!, _monthMeta));
+    } else if (isInserting) {
+      context.missing(_monthMeta);
+    }
+    if (data.containsKey('project_id')) {
+      context.handle(_projectIdMeta, projectId.isAcceptableOrUnknown(data['project_id']!, _projectIdMeta));
+    } else if (isInserting) {
+      context.missing(_projectIdMeta);
+    }
+    if (data.containsKey('amount_minor')) {
+      context.handle(_amountMinorMeta, amountMinor.isAcceptableOrUnknown(data['amount_minor']!, _amountMinorMeta));
+    } else if (isInserting) {
+      context.missing(_amountMinorMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {month, projectId};
+  @override
+  BudgetAllocationRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BudgetAllocationRow(
+      month: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}month'])!,
+      projectId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}project_id'])!,
+      amountMinor: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}amount_minor'])!,
+    );
+  }
+
+  @override
+  $BudgetAllocationsTable createAlias(String alias) {
+    return $BudgetAllocationsTable(attachedDatabase, alias);
+  }
+}
+
+class BudgetAllocationRow extends DataClass implements Insertable<BudgetAllocationRow> {
+  final String month;
+  final String projectId;
+  final int amountMinor;
+  const BudgetAllocationRow({required this.month, required this.projectId, required this.amountMinor});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['month'] = Variable<String>(month);
+    map['project_id'] = Variable<String>(projectId);
+    map['amount_minor'] = Variable<int>(amountMinor);
+    return map;
+  }
+
+  BudgetAllocationsCompanion toCompanion(bool nullToAbsent) {
+    return BudgetAllocationsCompanion(
+      month: Value(month),
+      projectId: Value(projectId),
+      amountMinor: Value(amountMinor),
+    );
+  }
+
+  factory BudgetAllocationRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BudgetAllocationRow(
+      month: serializer.fromJson<String>(json['month']),
+      projectId: serializer.fromJson<String>(json['projectId']),
+      amountMinor: serializer.fromJson<int>(json['amountMinor']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'month': serializer.toJson<String>(month),
+      'projectId': serializer.toJson<String>(projectId),
+      'amountMinor': serializer.toJson<int>(amountMinor),
+    };
+  }
+
+  BudgetAllocationRow copyWith({String? month, String? projectId, int? amountMinor}) => BudgetAllocationRow(
+    month: month ?? this.month,
+    projectId: projectId ?? this.projectId,
+    amountMinor: amountMinor ?? this.amountMinor,
+  );
+  BudgetAllocationRow copyWithCompanion(BudgetAllocationsCompanion data) {
+    return BudgetAllocationRow(
+      month: data.month.present ? data.month.value : this.month,
+      projectId: data.projectId.present ? data.projectId.value : this.projectId,
+      amountMinor: data.amountMinor.present ? data.amountMinor.value : this.amountMinor,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BudgetAllocationRow(')
+          ..write('month: $month, ')
+          ..write('projectId: $projectId, ')
+          ..write('amountMinor: $amountMinor')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(month, projectId, amountMinor);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BudgetAllocationRow &&
+          other.month == this.month &&
+          other.projectId == this.projectId &&
+          other.amountMinor == this.amountMinor);
+}
+
+class BudgetAllocationsCompanion extends UpdateCompanion<BudgetAllocationRow> {
+  final Value<String> month;
+  final Value<String> projectId;
+  final Value<int> amountMinor;
+  final Value<int> rowid;
+  const BudgetAllocationsCompanion({
+    this.month = const Value.absent(),
+    this.projectId = const Value.absent(),
+    this.amountMinor = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BudgetAllocationsCompanion.insert({
+    required String month,
+    required String projectId,
+    required int amountMinor,
+    this.rowid = const Value.absent(),
+  }) : month = Value(month),
+       projectId = Value(projectId),
+       amountMinor = Value(amountMinor);
+  static Insertable<BudgetAllocationRow> custom({
+    Expression<String>? month,
+    Expression<String>? projectId,
+    Expression<int>? amountMinor,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (month != null) 'month': month,
+      if (projectId != null) 'project_id': projectId,
+      if (amountMinor != null) 'amount_minor': amountMinor,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BudgetAllocationsCompanion copyWith({
+    Value<String>? month,
+    Value<String>? projectId,
+    Value<int>? amountMinor,
+    Value<int>? rowid,
+  }) {
+    return BudgetAllocationsCompanion(
+      month: month ?? this.month,
+      projectId: projectId ?? this.projectId,
+      amountMinor: amountMinor ?? this.amountMinor,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (month.present) {
+      map['month'] = Variable<String>(month.value);
+    }
+    if (projectId.present) {
+      map['project_id'] = Variable<String>(projectId.value);
+    }
+    if (amountMinor.present) {
+      map['amount_minor'] = Variable<int>(amountMinor.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BudgetAllocationsCompanion(')
+          ..write('month: $month, ')
+          ..write('projectId: $projectId, ')
+          ..write('amountMinor: $amountMinor, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3550,6 +4146,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $MilestoneEventsTable milestoneEvents = $MilestoneEventsTable(this);
   late final $InboxItemsTable inboxItems = $InboxItemsTable(this);
   late final $AppSettingsTable appSettings = $AppSettingsTable(this);
+  late final $BudgetsTable budgets = $BudgetsTable(this);
+  late final $BudgetAllocationsTable budgetAllocations = $BudgetAllocationsTable(this);
   late final Index idxPlanProject = Index(
     'idx_plan_project',
     'CREATE UNIQUE INDEX idx_plan_project ON plan_versions (project_id, version)',
@@ -3574,10 +4172,23 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     milestoneEvents,
     inboxItems,
     appSettings,
+    budgets,
+    budgetAllocations,
     idxPlanProject,
     idxInstallmentsPlanDate,
     idxLedgerProjectDate,
   ];
+  @override
+  StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName('budgets', limitUpdateKind: UpdateKind.delete),
+      result: [TableUpdate('budget_allocations', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName('projects', limitUpdateKind: UpdateKind.delete),
+      result: [TableUpdate('budget_allocations', kind: UpdateKind.delete)],
+    ),
+  ]);
 }
 
 typedef $$ProjectsTableCreateCompanionBuilder = ProjectsCompanion Function({
@@ -3682,6 +4293,20 @@ final class $$ProjectsTableReferences extends BaseReferences<_$AppDatabase, $Pro
     ).filter((f) => f.projectId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_inboxItemsRefsTable($_db));
+    return ProcessedTableManager(manager.$state.copyWith(prefetchedData: cache));
+  }
+
+  static MultiTypedResultKey<$BudgetAllocationsTable, List<BudgetAllocationRow>> _budgetAllocationsRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(db.budgetAllocations, aliasName: 'projects__id__budget_allocations__project_id');
+
+  $$BudgetAllocationsTableProcessedTableManager get budgetAllocationsRefs {
+    final manager = $$BudgetAllocationsTableTableManager(
+      $_db,
+      $_db.budgetAllocations,
+    ).filter((f) => f.projectId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_budgetAllocationsRefsTable($_db));
     return ProcessedTableManager(manager.$state.copyWith(prefetchedData: cache));
   }
 }
@@ -3818,6 +4443,24 @@ class $$ProjectsTableFilterComposer extends Composer<_$AppDatabase, $ProjectsTab
           $$InboxItemsTableFilterComposer(
             $db: $db,
             $table: $db.inboxItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> budgetAllocationsRefs(Expression<bool> Function($$BudgetAllocationsTableFilterComposer f) f) {
+    final $$BudgetAllocationsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.budgetAllocations,
+      getReferencedColumn: (t) => t.projectId,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$BudgetAllocationsTableFilterComposer(
+            $db: $db,
+            $table: $db.budgetAllocations,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
@@ -4015,6 +4658,26 @@ class $$ProjectsTableAnnotationComposer extends Composer<_$AppDatabase, $Project
     );
     return f(composer);
   }
+
+  Expression<T> budgetAllocationsRefs<T extends Object>(
+    Expression<T> Function($$BudgetAllocationsTableAnnotationComposer a) f,
+  ) {
+    final $$BudgetAllocationsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.budgetAllocations,
+      getReferencedColumn: (t) => t.projectId,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$BudgetAllocationsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.budgetAllocations,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ProjectsTableTableManager
@@ -4036,6 +4699,7 @@ class $$ProjectsTableTableManager
             bool reminderRulesRefs,
             bool milestoneEventsRefs,
             bool inboxItemsRefs,
+            bool budgetAllocationsRefs,
           })
         > {
   $$ProjectsTableTableManager(_$AppDatabase db, $ProjectsTable table)
@@ -4128,6 +4792,7 @@ class $$ProjectsTableTableManager
                 reminderRulesRefs = false,
                 milestoneEventsRefs = false,
                 inboxItemsRefs = false,
+                budgetAllocationsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -4137,6 +4802,7 @@ class $$ProjectsTableTableManager
                     if (reminderRulesRefs) db.reminderRules,
                     if (milestoneEventsRefs) db.milestoneEvents,
                     if (inboxItemsRefs) db.inboxItems,
+                    if (budgetAllocationsRefs) db.budgetAllocations,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -4201,6 +4867,21 @@ class $$ProjectsTableTableManager
                           referencedColumn: 'project_id',
                           typedResults: items,
                         ),
+                      if (budgetAllocationsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ProjectRow,
+                          $ProjectsTable,
+                          BudgetAllocationRow,
+                          $BudgetAllocationsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProjectsTableReferences._budgetAllocationsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProjectsTableReferences(db, table, p0).budgetAllocationsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'project_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -4227,6 +4908,7 @@ typedef $$ProjectsTableProcessedTableManager =
         bool reminderRulesRefs,
         bool milestoneEventsRefs,
         bool inboxItemsRefs,
+        bool budgetAllocationsRefs,
       })
     >;
 typedef $$PlanVersionsTableCreateCompanionBuilder = PlanVersionsCompanion Function({
@@ -6289,6 +6971,559 @@ typedef $$AppSettingsTableProcessedTableManager =
       SettingRow,
       PrefetchHooks Function()
     >;
+typedef $$BudgetsTableCreateCompanionBuilder = BudgetsCompanion Function({
+  required String month,
+  required String currency,
+  required int availableMinor,
+  Value<int?> incomeMinor,
+  Value<int?> essentialsMinor,
+  required int updatedAt,
+  Value<int> rowid,
+});
+typedef $$BudgetsTableUpdateCompanionBuilder = BudgetsCompanion Function({
+  Value<String> month,
+  Value<String> currency,
+  Value<int> availableMinor,
+  Value<int?> incomeMinor,
+  Value<int?> essentialsMinor,
+  Value<int> updatedAt,
+  Value<int> rowid,
+});
+
+final class $$BudgetsTableReferences extends BaseReferences<_$AppDatabase, $BudgetsTable, BudgetRow> {
+  $$BudgetsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$BudgetAllocationsTable, List<BudgetAllocationRow>> _budgetAllocationsRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(db.budgetAllocations, aliasName: 'budgets__month__budget_allocations__month');
+
+  $$BudgetAllocationsTableProcessedTableManager get budgetAllocationsRefs {
+    final manager = $$BudgetAllocationsTableTableManager(
+      $_db,
+      $_db.budgetAllocations,
+    ).filter((f) => f.month.month.sqlEquals($_itemColumn<String>('month')!));
+
+    final cache = $_typedResult.readTableOrNull(_budgetAllocationsRefsTable($_db));
+    return ProcessedTableManager(manager.$state.copyWith(prefetchedData: cache));
+  }
+}
+
+class $$BudgetsTableFilterComposer extends Composer<_$AppDatabase, $BudgetsTable> {
+  $$BudgetsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get month =>
+      $composableBuilder(column: $table.month, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get availableMinor =>
+      $composableBuilder(column: $table.availableMinor, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get incomeMinor =>
+      $composableBuilder(column: $table.incomeMinor, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get essentialsMinor =>
+      $composableBuilder(column: $table.essentialsMinor, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+
+  Expression<bool> budgetAllocationsRefs(Expression<bool> Function($$BudgetAllocationsTableFilterComposer f) f) {
+    final $$BudgetAllocationsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.month,
+      referencedTable: $db.budgetAllocations,
+      getReferencedColumn: (t) => t.month,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$BudgetAllocationsTableFilterComposer(
+            $db: $db,
+            $table: $db.budgetAllocations,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$BudgetsTableOrderingComposer extends Composer<_$AppDatabase, $BudgetsTable> {
+  $$BudgetsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get month =>
+      $composableBuilder(column: $table.month, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get availableMinor =>
+      $composableBuilder(column: $table.availableMinor, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get incomeMinor =>
+      $composableBuilder(column: $table.incomeMinor, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get essentialsMinor =>
+      $composableBuilder(column: $table.essentialsMinor, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$BudgetsTableAnnotationComposer extends Composer<_$AppDatabase, $BudgetsTable> {
+  $$BudgetsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get month => $composableBuilder(column: $table.month, builder: (column) => column);
+
+  GeneratedColumn<String> get currency => $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<int> get availableMinor =>
+      $composableBuilder(column: $table.availableMinor, builder: (column) => column);
+
+  GeneratedColumn<int> get incomeMinor => $composableBuilder(column: $table.incomeMinor, builder: (column) => column);
+
+  GeneratedColumn<int> get essentialsMinor =>
+      $composableBuilder(column: $table.essentialsMinor, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt => $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  Expression<T> budgetAllocationsRefs<T extends Object>(
+    Expression<T> Function($$BudgetAllocationsTableAnnotationComposer a) f,
+  ) {
+    final $$BudgetAllocationsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.month,
+      referencedTable: $db.budgetAllocations,
+      getReferencedColumn: (t) => t.month,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$BudgetAllocationsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.budgetAllocations,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$BudgetsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BudgetsTable,
+          BudgetRow,
+          $$BudgetsTableFilterComposer,
+          $$BudgetsTableOrderingComposer,
+          $$BudgetsTableAnnotationComposer,
+          $$BudgetsTableCreateCompanionBuilder,
+          $$BudgetsTableUpdateCompanionBuilder,
+          (BudgetRow, $$BudgetsTableReferences),
+          BudgetRow,
+          PrefetchHooks Function({bool budgetAllocationsRefs})
+        > {
+  $$BudgetsTableTableManager(_$AppDatabase db, $BudgetsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $$BudgetsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$BudgetsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$BudgetsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> month = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<int> availableMinor = const Value.absent(),
+                Value<int?> incomeMinor = const Value.absent(),
+                Value<int?> essentialsMinor = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BudgetsCompanion(
+                month: month,
+                currency: currency,
+                availableMinor: availableMinor,
+                incomeMinor: incomeMinor,
+                essentialsMinor: essentialsMinor,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String month,
+                required String currency,
+                required int availableMinor,
+                Value<int?> incomeMinor = const Value.absent(),
+                Value<int?> essentialsMinor = const Value.absent(),
+                required int updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => BudgetsCompanion.insert(
+                month: month,
+                currency: currency,
+                availableMinor: availableMinor,
+                incomeMinor: incomeMinor,
+                essentialsMinor: essentialsMinor,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable<$BudgetsTable, BudgetRow>(table), $$BudgetsTableReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: ({budgetAllocationsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (budgetAllocationsRefs) db.budgetAllocations],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (budgetAllocationsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      BudgetRow,
+                      $BudgetsTable,
+                      BudgetAllocationRow,
+                      $BudgetAllocationsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$BudgetsTableReferences._budgetAllocationsRefsTable(db),
+                      managerFromTypedResult: (p0) => $$BudgetsTableReferences(db, table, p0).budgetAllocationsRefs,
+                      currentColumn: 'month',
+                      referencedColumn: 'month',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$BudgetsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BudgetsTable,
+      BudgetRow,
+      $$BudgetsTableFilterComposer,
+      $$BudgetsTableOrderingComposer,
+      $$BudgetsTableAnnotationComposer,
+      $$BudgetsTableCreateCompanionBuilder,
+      $$BudgetsTableUpdateCompanionBuilder,
+      (BudgetRow, $$BudgetsTableReferences),
+      BudgetRow,
+      PrefetchHooks Function({bool budgetAllocationsRefs})
+    >;
+typedef $$BudgetAllocationsTableCreateCompanionBuilder = BudgetAllocationsCompanion Function({
+  required String month,
+  required String projectId,
+  required int amountMinor,
+  Value<int> rowid,
+});
+typedef $$BudgetAllocationsTableUpdateCompanionBuilder = BudgetAllocationsCompanion Function({
+  Value<String> month,
+  Value<String> projectId,
+  Value<int> amountMinor,
+  Value<int> rowid,
+});
+
+final class $$BudgetAllocationsTableReferences
+    extends BaseReferences<_$AppDatabase, $BudgetAllocationsTable, BudgetAllocationRow> {
+  $$BudgetAllocationsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $BudgetsTable _monthTable(_$AppDatabase db) =>
+      db.budgets.createAlias('budget_allocations__month__budgets__month');
+
+  $$BudgetsTableProcessedTableManager get month {
+    final $_column = $_itemColumn<String>('month')!;
+
+    final manager = $$BudgetsTableTableManager($_db, $_db.budgets).filter((f) => f.month.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_monthTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(manager.$state.copyWith(prefetchedData: [item]));
+  }
+
+  static $ProjectsTable _projectIdTable(_$AppDatabase db) =>
+      db.projects.createAlias('budget_allocations__project_id__projects__id');
+
+  $$ProjectsTableProcessedTableManager get projectId {
+    final $_column = $_itemColumn<String>('project_id')!;
+
+    final manager = $$ProjectsTableTableManager($_db, $_db.projects).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_projectIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(manager.$state.copyWith(prefetchedData: [item]));
+  }
+}
+
+class $$BudgetAllocationsTableFilterComposer extends Composer<_$AppDatabase, $BudgetAllocationsTable> {
+  $$BudgetAllocationsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get amountMinor =>
+      $composableBuilder(column: $table.amountMinor, builder: (column) => ColumnFilters(column));
+
+  $$BudgetsTableFilterComposer get month {
+    final $$BudgetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.month,
+      referencedTable: $db.budgets,
+      getReferencedColumn: (t) => t.month,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$BudgetsTableFilterComposer(
+            $db: $db,
+            $table: $db.budgets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ProjectsTableFilterComposer get projectId {
+    final $$ProjectsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.projectId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$ProjectsTableFilterComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BudgetAllocationsTableOrderingComposer extends Composer<_$AppDatabase, $BudgetAllocationsTable> {
+  $$BudgetAllocationsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get amountMinor =>
+      $composableBuilder(column: $table.amountMinor, builder: (column) => ColumnOrderings(column));
+
+  $$BudgetsTableOrderingComposer get month {
+    final $$BudgetsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.month,
+      referencedTable: $db.budgets,
+      getReferencedColumn: (t) => t.month,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$BudgetsTableOrderingComposer(
+            $db: $db,
+            $table: $db.budgets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ProjectsTableOrderingComposer get projectId {
+    final $$ProjectsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.projectId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$ProjectsTableOrderingComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BudgetAllocationsTableAnnotationComposer extends Composer<_$AppDatabase, $BudgetAllocationsTable> {
+  $$BudgetAllocationsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get amountMinor => $composableBuilder(column: $table.amountMinor, builder: (column) => column);
+
+  $$BudgetsTableAnnotationComposer get month {
+    final $$BudgetsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.month,
+      referencedTable: $db.budgets,
+      getReferencedColumn: (t) => t.month,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$BudgetsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.budgets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ProjectsTableAnnotationComposer get projectId {
+    final $$ProjectsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.projectId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder: (joinBuilder, {$addJoinBuilderToRootComposer, $removeJoinBuilderFromRootComposer}) =>
+          $$ProjectsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer: $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BudgetAllocationsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BudgetAllocationsTable,
+          BudgetAllocationRow,
+          $$BudgetAllocationsTableFilterComposer,
+          $$BudgetAllocationsTableOrderingComposer,
+          $$BudgetAllocationsTableAnnotationComposer,
+          $$BudgetAllocationsTableCreateCompanionBuilder,
+          $$BudgetAllocationsTableUpdateCompanionBuilder,
+          (BudgetAllocationRow, $$BudgetAllocationsTableReferences),
+          BudgetAllocationRow,
+          PrefetchHooks Function({bool month, bool projectId})
+        > {
+  $$BudgetAllocationsTableTableManager(_$AppDatabase db, $BudgetAllocationsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $$BudgetAllocationsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$BudgetAllocationsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$BudgetAllocationsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> month = const Value.absent(),
+            Value<String> projectId = const Value.absent(),
+            Value<int> amountMinor = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => BudgetAllocationsCompanion(month: month, projectId: projectId, amountMinor: amountMinor, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required String month,
+                required String projectId,
+                required int amountMinor,
+                Value<int> rowid = const Value.absent(),
+              }) => BudgetAllocationsCompanion.insert(
+                month: month,
+                projectId: projectId,
+                amountMinor: amountMinor,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BudgetAllocationsTable, BudgetAllocationRow>(table),
+                  $$BudgetAllocationsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({month = false, projectId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (month) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.month,
+                        referencedTable: $$BudgetAllocationsTableReferences._monthTable(db),
+                        referencedColumn: $$BudgetAllocationsTableReferences._monthTable(db).month,
+                      ) as T;
+                    }
+                    if (projectId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.projectId,
+                        referencedTable: $$BudgetAllocationsTableReferences._projectIdTable(db),
+                        referencedColumn: $$BudgetAllocationsTableReferences._projectIdTable(db).id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$BudgetAllocationsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BudgetAllocationsTable,
+      BudgetAllocationRow,
+      $$BudgetAllocationsTableFilterComposer,
+      $$BudgetAllocationsTableOrderingComposer,
+      $$BudgetAllocationsTableAnnotationComposer,
+      $$BudgetAllocationsTableCreateCompanionBuilder,
+      $$BudgetAllocationsTableUpdateCompanionBuilder,
+      (BudgetAllocationRow, $$BudgetAllocationsTableReferences),
+      BudgetAllocationRow,
+      PrefetchHooks Function({bool month, bool projectId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -6302,4 +7537,7 @@ class $AppDatabaseManager {
       $$MilestoneEventsTableTableManager(_db, _db.milestoneEvents);
   $$InboxItemsTableTableManager get inboxItems => $$InboxItemsTableTableManager(_db, _db.inboxItems);
   $$AppSettingsTableTableManager get appSettings => $$AppSettingsTableTableManager(_db, _db.appSettings);
+  $$BudgetsTableTableManager get budgets => $$BudgetsTableTableManager(_db, _db.budgets);
+  $$BudgetAllocationsTableTableManager get budgetAllocations =>
+      $$BudgetAllocationsTableTableManager(_db, _db.budgetAllocations);
 }

@@ -54,6 +54,15 @@ Légende : 🔒 confidentialité · 💶 coûts · 📦 publication — à valid
 | S5 🔒 | Pas d'INTERNET en release (`tools:node="remove"`), pas d'alarme exacte, `POST_NOTIFICATIONS` demandée à l'activation d'un rappel. |
 | S6 🔒 | Prénom et préférences non sensibles dans `shared_preferences` ; aucun secret hors Keystore. |
 
+## Lot P1 — budget
+| # | Décision |
+|---|---|
+| B1 | Budget **mensuel** déclaré volontairement : montant direct ou revenus − dépenses essentielles (jamais négatif, revenus jamais considérés comme garantis). Une part est une intention : aucun versement n'est créé, aucun argent n'est déplacé ; « Verser » ouvre un versement prérempli que l'utilisateur confirme. |
+| B2 | Répartition proposée (moteur pur `BudgetPlanner`) : 1) reste prévu d'ici la fin du mois (retards compris) par priorité décroissante puis prochain versement le plus proche ; 2) surplus au prorata des poids de priorité (haute 3, normale 2, faible 1) par pas de 100 unités mineures, plafonné au reste à épargner ; reliquat < pas non réparti. Déterministe ; total <= disponible et part <= reste vérifiés (2 000 cas aléatoires). |
+| B3 | Projets concernés : actifs et non atteints. Projets en pause, archivés ou atteints exclus de la proposition ; leurs parts déjà enregistrées restent visibles. |
+| B4 | « Versé ce mois » = solde de fin de mois − solde de fin du mois précédent (versements − retraits, annulations comprises), plafonné à la part pour le suivi. |
+| B5 | Schéma v3 : `budgets` (clé mois AAAA-MM) et `budget_allocations` (clé mois + projet, suppression en cascade avec le projet) ; sauvegarde v3, anciennes charges utiles complétées par des listes vides. |
+
 ## Mise à jour intégrée 🔒 📦
 | # | Décision |
 |---|---|

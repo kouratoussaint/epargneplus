@@ -65,6 +65,17 @@ avec un peu de retard selon les économies de batterie d'Android. La liste des r
 Profil > Expérience : animations, transitions, sons (désactivés par défaut), vibrations, mode performances, montants
 masqués. La réduction des animations d'Android est toujours respectée.
 
+## Budget du mois
+Sur l'Accueil, touchez **Budget du mois** :
+1. Indiquez ce qu'il vous reste pour épargner après vos dépenses essentielles, ou bien vos revenus et vos dépenses
+   essentielles (l'application fait la soustraction).
+2. Répartissez ce montant entre vos projets, ou touchez **Proposer** : les versements prévus d'ici la fin du mois
+   passent d'abord, par ordre de priorité, puis le reste est partagé selon les priorités. Tout reste modifiable.
+3. **Enregistrer le budget**, puis confirmez.
+Ensuite, **Verser** ouvre un versement déjà rempli avec la part restante ; l'écran montre ce que vous avez versé.
+Une part n'est qu'une intention : aucun argent n'est déplacé. Les flèches permettent de revoir les mois passés ou de
+préparer le mois suivant.
+
 ## Navigation
 La barre du bas donne accès à Accueil, Projets, Simuler, Suivi et Profil ; l'onglet ouvert est mis en avant dans une
 pastille bleue.
