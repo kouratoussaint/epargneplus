@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../design_system/design_system.dart';
 
-const appVersion = '1.0.1 (2)';
+const appVersion = '1.1.1 (4)';
 
 /// Aide, confidentialité et à propos.
 class HelpScreen extends StatelessWidget {

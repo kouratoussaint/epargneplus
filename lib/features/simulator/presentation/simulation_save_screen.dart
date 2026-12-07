@@ -53,7 +53,6 @@ class _SimulationSaveScreenState extends ConsumerState<SimulationSaveScreen> {
       final prefs = ref.read(prefsProvider);
       var reminder = _reminder && r.installments.isNotEmpty;
       if (reminder) reminder = await ref.read(reminderServiceProvider).requestPermission();
-      final today = ref.read(clockProvider).today();
       await ref
           .read(projectRepositoryProvider)
           .createProject(
@@ -64,7 +63,7 @@ class _SimulationSaveScreenState extends ConsumerState<SimulationSaveScreen> {
               currency: Currency.byCode(prefs.currency),
               target: r.target,
               initial: r.initial,
-              initialDate: CivilDate.min(r.input.startDate, today),
+              initialDate: r.input.startDate,
             ),
             plan: r.installments.isEmpty ? null : r,
             reminder: ReminderDraft(
@@ -179,10 +178,11 @@ class _SimulationSaveScreenState extends ConsumerState<SimulationSaveScreen> {
                       ),
                     ),
                     if (startsInFuture)
-                      const Padding(
-                        padding: EdgeInsets.only(top: Space.xs),
+                      Padding(
+                        padding: const EdgeInsets.only(top: Space.xs),
                         child: InlineMessage(
-                          text: 'Le projet est créé aujourd’hui ; les versements prévus suivent la date de début simulée.',
+                          text:
+                              'Le projet commencera le ${DateFormatFr.dmy(r.input.startDate)} : les versements pourront être déclarés à partir de cette date.',
                         ),
                       ),
                     const SizedBox(height: Space.sm),

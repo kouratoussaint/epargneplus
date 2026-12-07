@@ -16,12 +16,14 @@ import '../domain/project.dart';
   final actual = [for (final p in s.ledger.endOfDayBalances()) ChartPoint(p.date, p.balance)];
   if (actual.isNotEmpty && actual.last.date < today) actual.add(ChartPoint(today, s.net));
   final forecast = <ChartPoint>[];
+  // Projet pas encore commencé : la prévision part de sa date de début.
+  final from = CivilDate.max(today, s.project.initialDate);
   final future = s.metrics.installments.where(
-    (i) => i.state != InstallmentState.covered && i.installment.dueDate >= today,
+    (i) => i.state != InstallmentState.covered && i.installment.dueDate >= from,
   );
   if (future.isNotEmpty && !s.metrics.reached) {
     var cum = s.net;
-    forecast.add(ChartPoint(today, cum));
+    forecast.add(ChartPoint(from, cum));
     for (final i in future) {
       cum += i.remainder;
       forecast.add(ChartPoint(i.installment.dueDate, cum));
@@ -152,6 +154,7 @@ class _Detail extends ConsumerWidget {
     final today = ref.watch(clockProvider).today();
     final status = s.displayStatus;
     final canOperate = p.status == ProjectStatus.active || p.status == ProjectStatus.reached;
+    final notStarted = p.initialDate > today;
     final (actual, forecast) = chartSeries(s, today);
     final recent = s.ledger.chronological.reversed.take(5).toList();
     final motion = MotionPolicy.of(context, ref.watch(prefsProvider));
@@ -259,7 +262,14 @@ class _Detail extends ConsumerWidget {
                 text: 'Projet en pause : rappels suspendus, historique conservé.',
               )
             else if (status == DisplayStatus.archived)
-              const InlineMessage(tone: ChipTone.neutral, text: 'Projet archivé : désarchivez-le pour le modifier.'),
+              const InlineMessage(tone: ChipTone.neutral, text: 'Projet archivé : désarchivez-le pour le modifier.')
+            else if (notStarted)
+              InlineMessage(
+                icon: Icons.event_outlined,
+                text:
+                    'Ce projet commence le ${DateFormatFr.dmy(p.initialDate)} : '
+                    'les versements pourront être déclarés à partir de cette date.',
+              ),
             const SizedBox(height: Space.sm),
             TileGrid(
               children: [
@@ -295,7 +305,7 @@ class _Detail extends ConsumerWidget {
                     child: AppButton(
                       label: 'Versement',
                       icon: Icons.add_rounded,
-                      onPressed: () => context.push('/projects/${s.id}/deposit'),
+                      onPressed: notStarted ? null : () => context.push('/projects/${s.id}/deposit'),
                     ),
                   ),
                   const SizedBox(width: Space.sm),
@@ -304,7 +314,7 @@ class _Detail extends ConsumerWidget {
                       label: 'Retrait',
                       icon: Icons.remove_rounded,
                       kind: ButtonKind.secondary,
-                      onPressed: s.net > 0 ? () => context.push('/projects/${s.id}/withdraw') : null,
+                      onPressed: s.net > 0 && !notStarted ? () => context.push('/projects/${s.id}/withdraw') : null,
                     ),
                   ),
                 ],

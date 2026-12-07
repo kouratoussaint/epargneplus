@@ -153,7 +153,9 @@ class _OperationScreenState extends ConsumerState<OperationScreen> {
     final c = context.colors;
     final v = MoneyField.valueOf(_amount, s.currency);
     final after = v == null ? null : (s.net + (_deposit ? v : -v));
-    final blocked = s.project.status == ProjectStatus.paused || s.project.status == ProjectStatus.archived;
+    final notStarted = s.project.initialDate > today;
+    final blocked =
+        s.project.status == ProjectStatus.paused || s.project.status == ProjectStatus.archived || notStarted;
     return DirtyFormScope(
       dirty: _dirty,
       saving: _saving,
@@ -188,7 +190,18 @@ class _OperationScreenState extends ConsumerState<OperationScreen> {
                       ),
                     ),
                     const SizedBox(height: Space.md),
-                    if (blocked)
+                    if (notStarted)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: Space.md),
+                        child: InlineMessage(
+                          tone: ChipTone.warning,
+                          icon: Icons.event_outlined,
+                          text:
+                              'Ce projet commence le ${DateFormatFr.dmy(s.project.initialDate)} : '
+                              'vous pourrez déclarer des opérations à partir de cette date.',
+                        ),
+                      )
+                    else if (blocked)
                       const Padding(
                         padding: EdgeInsets.only(bottom: Space.md),
                         child: InlineMessage(
@@ -215,7 +228,7 @@ class _OperationScreenState extends ConsumerState<OperationScreen> {
                       icon: Icons.event_outlined,
                       child: DateField(
                         value: _date,
-                        first: s.project.initialDate,
+                        first: CivilDate.min(s.project.initialDate, today),
                         last: today,
                         semanticLabel: 'Date de l’opération',
                         helpText: 'Les opérations réelles ne peuvent pas être datées dans le futur',

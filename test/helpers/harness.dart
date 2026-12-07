@@ -61,9 +61,10 @@ class Harness {
     int target = 600000,
     int initial = 0,
     ProjectCategory cat = ProjectCategory.house,
+    CivilDate? start,
   }) async {
     final id = repo.newId();
-    final today = clock.today();
+    final today = start ?? clock.today();
     await repo.createProject(
       ProjectDraft(
         id: id,

@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1] — 2026-12-07
+### Corrigé
+- « Je commence à épargner le » : date future acceptée (jusqu'à 10 ans), comme dans le simulateur.
+- Projet pas encore commencé : message sur l'écran du projet, versement et retrait désactivés jusqu'au début,
+  écran d'opération protégé (plus de sélecteur de date impossible), prévision du graphique à partir du début.
+- Simulation enregistrée : la date de début simulée est conservée (elle était ramenée à aujourd'hui).
+
 ## [1.1.0] — 2026-12-07
 ### Ajouté
 - Barre de navigation « capsule flottante » (proposition A) : pastille active élargie, libellé en ligne ou empilé selon la

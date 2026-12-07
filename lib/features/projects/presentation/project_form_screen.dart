@@ -492,11 +492,11 @@ class _ProjectFormScreenState extends ConsumerState<ProjectFormScreen> {
         FieldRow(
           label: 'Je commence à épargner le',
           icon: Icons.flag_outlined,
-          hint: 'Le jour où le projet démarre : l’épargne initiale est comptée à cette date.',
+          hint: 'Le jour où le projet démarre (aujourd’hui, passé ou futur) : l’épargne initiale est comptée à cette date.',
           child: DateField(
             value: _start,
             first: ref.read(clockProvider).today().addDays(-366),
-            last: ref.read(clockProvider).today(),
+            last: ref.read(clockProvider).today().addDays(3650),
             semanticLabel: 'Début de l’épargne',
             onChanged: (d) => setState(() {
               _start = d;
