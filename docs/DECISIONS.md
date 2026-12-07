@@ -41,6 +41,7 @@ Légende : 🔒 confidentialité · 💶 coûts · 📦 publication — à valid
 | U5 | Illustrations : SVG **originaux** dans la palette (aucun découpage des maquettes ni des planches) ; pas de personnages. |
 | U6 | Bordure des champs `fieldOutline` (#718096, ≥ 3:1) ajoutée aux tokens ; `outline` (#CBD5E1) réservé aux séparateurs. Barre de progression citron avec liseré foncé + valeur textuelle (contraste composant). |
 | U8 | **Transitions de page Android : « fade forwards »** au lieu de la transition prédictive. Avec les onglets à navigateurs imbriqués, la transition prédictive de Flutter laissait l'écran du dessus de **chaque** navigateur s'abonner au geste retour : un seul geste pouvait dépiler plusieurs écrans (ex. Versement → Accueil au lieu du projet). Le geste retour système reste pris en charge ; seule l'animation d'aperçu n'est plus affichée. Couvert par 35 tests de parcours (bouton et geste prédictif). |
+| U9 | **Barre de navigation « capsule flottante »** (proposition A retenue par le porteur) : capsule blanche (surface en sombre) à marges, pastille dégradée marine → bleu sur l'onglet actif, libellé à côté de l'icône avec point citron quand la largeur le permet (mesure réelle du texte), sinon icône au-dessus du libellé ; libellés toujours visibles, mise à l'échelle limitée à ×1,3 dans la barre (nom complet annoncé par TalkBack et l'infobulle), zones ≥ 48 dp, animation des largeurs coupée si les animations sont réduites. Le contenu ne défile pas sous la capsule (pas d'`extendBody`) pour ne masquer aucun bouton. |
 | U7 | Navigation basse masquée sur les formulaires plein écran (nouveau projet, versement/retrait, réajustement) ; conservée ailleurs. Pas de menu hamburger. |
 
 ## Sécurité et confidentialité
@@ -52,6 +53,17 @@ Légende : 🔒 confidentialité · 💶 coûts · 📦 publication — à valid
 | S4 🔒 | Notifications : sans montant par défaut, `visibility=private`, catégorie rappel, canal dédié. |
 | S5 🔒 | Pas d'INTERNET en release (`tools:node="remove"`), pas d'alarme exacte, `POST_NOTIFICATIONS` demandée à l'activation d'un rappel. |
 | S6 🔒 | Prénom et préférences non sensibles dans `shared_preferences` ; aucun secret hors Keystore. |
+
+## Mise à jour intégrée 🔒 📦
+| # | Décision |
+|---|---|
+| P1 | Demande du porteur : mise à jour intégrée et lien GitHub direct de l'APK à chaque version. Distribution des APK par les **Releases GitHub** du dépôt public (les APK y sont publics). |
+| P2 | **Deux variantes** : `github` (mise à jour intégrée, permissions INTERNET et REQUEST_INSTALL_PACKAGES) et `play` (aucune des deux, vérifié en CI). Le règlement Google Play interdit qu'une application se mette à jour hors du Store et réserve REQUEST_INSTALL_PACKAGES à d'autres usages. |
+| P3 | 🔒 Premier accès réseau de l'application : **vérification à chaque ouverture** (choix du porteur), au plus toutes les 15 minutes, désactivable ; GET anonyme du manifeste public `update.json`, HTTPS et hôtes GitHub uniquement (redirections contrôlées), aucune donnée personnelle ; GitHub voit l'adresse IP (indiqué dans Confidentialité). Échec silencieux hors connexion. Téléchargement uniquement sur accord. |
+| P4 | 🔒 Intégrité : taille et SHA-256 du manifeste, paquet, versionCode et **certificat signataire identique** à l'application installée, avant de confier l'APK à l'installateur Android (confirmation système obligatoire, aucune installation silencieuse). FileProvider limité au dossier `cache/updates`. |
+| P5 | 🔒 **Clé de publication dédiée** créée par Claude à la demande du porteur (RSA 4096, jusqu'en 2056), hors dépôt ; copie remise au porteur. Le proxy de l'environnement interdisant l'écriture des secrets GitHub Actions, la 1.1.0 est signée et publiée depuis l'environnement de développement ; le workflow `Publication` prendra le relais dès que le porteur aura ajouté les secrets. |
+| P6 | APK par architecture construits séparément (`--target-platform`) : `--split-per-abi` multiplie le versionCode (ex. 2003) et casserait l'ordre des mises à jour. Publiés : arm64-v8a, armeabi-v7a, x86_64, universel. |
+| P7 | Les APK 1.0.x de test étaient signés avec une clé de debug : passage à la 1.1.0 = sauvegarde, désinstallation, installation, restauration (une seule fois). |
 
 ## Publication 📦 💶
 - Identifiant Android retenu : `com.fasosoft.epargneplus`. Nom commercial « Épargne+ » à vérifier ; frais de compte Play Console (paiement unique) à la charge du porteur.

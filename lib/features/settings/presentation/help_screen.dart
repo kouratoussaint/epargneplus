@@ -113,15 +113,26 @@ class HelpScreen extends StatelessWidget {
     _block(
       context,
       'Aucun compte, aucune télémétrie',
-      'Épargne+ fonctionne sans inscription et hors ligne. Aucune donnée n’est collectée, aucune publicité, aucun traceur.',
+      'Épargne+ fonctionne sans inscription et hors ligne. Aucune donnée n’est collectée, aucune publicité, aucun traceur. '
+          'Vos projets et montants ne quittent jamais le téléphone.',
       icon: Icons.privacy_tip_outlined,
     ),
     _block(
       context,
       'Permissions minimales',
       'Notifications (uniquement si vous activez un rappel), biométrie (si vous l’activez), démarrage du téléphone (pour '
-          'reprogrammer les rappels). Aucun accès aux contacts, SMS, localisation ou comptes bancaires. Aucune permission Internet.',
+          'reprogrammer les rappels). Aucun accès aux contacts, SMS, localisation ou comptes bancaires.',
       icon: Icons.verified_user_outlined,
+    ),
+    _block(
+      context,
+      'Mises à jour (version téléchargée depuis GitHub)',
+      'Cette version utilise Internet pour une seule chose : vérifier à chaque ouverture s’il existe une nouvelle version, '
+          'en lisant la liste publique des versions sur github.com (au plus toutes les 15 minutes, désactivable dans Profil > '
+          'Mises à jour). Aucune donnée personnelle n’est envoyée ; comme pour toute connexion, GitHub voit l’adresse IP. '
+          'Le téléchargement n’a lieu qu’après votre accord et l’installation passe par l’écran de confirmation d’Android. '
+          'La version Google Play n’a aucune permission Internet : le Store gère les mises à jour.',
+      icon: Icons.system_update_outlined,
     ),
     _block(
       context,

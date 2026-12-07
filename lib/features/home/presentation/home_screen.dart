@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../update/presentation/update_screen.dart';
 import '../../../app/providers.dart';
 import '../../../app/services.dart';
 import '../../../core/engine/engine.dart';
@@ -110,6 +111,7 @@ class HomeScreen extends ConsumerWidget {
                       const SizedBox(height: 2),
                       Text('Vos projets d’épargne en un coup d’œil.', style: context.text.bodyMedium),
                       const SizedBox(height: Space.md),
+                      const UpdateBanner(),
                       if (set.isEmpty) ...[
                         _QuickActions(all: all),
                         SectionCard(

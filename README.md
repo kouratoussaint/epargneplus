@@ -25,12 +25,23 @@ flutter pub get
 dart run build_runner build            # régénère lib/database/app_database.g.dart (versionné)
 flutter analyze
 dart format --output=none --set-exit-if-changed lib test
-flutter test                            # 102 tests : moteur, base, services, widgets, rendus de référence
-flutter build apk --debug               # APK de test
-flutter build apk --release             # signé avec la clé de debug si android/key.properties est absent
+flutter test                            # 162 tests : moteur, base, services, mise à jour, widgets, rendus
+flutter build apk --debug --flavor github                 # APK de test (variante APK direct)
+flutter build apk --release --flavor play                 # variante Google Play (hors ligne)
+tool/publish_release.sh --dry-run                         # 4 APK signés + update.json (voir ci-dessous)
 ```
 
-Signature de publication : créer `android/key.properties` (jamais versionné) :
+Deux variantes Android :
+
+| Variante | Distribution | Internet | Mise à jour |
+|---|---|---|---|
+| `github` (défaut) | APK des Releases GitHub | oui, uniquement pour vérifier/télécharger les mises à jour | intégrée (Profil > Mises à jour) |
+| `play` | Google Play | **aucune permission** | par le Store (l'auto-mise à jour est interdite sur Play) |
+
+Publication d'une version APK et chaîne de mise à jour : `docs/PUBLICATION_MISES_A_JOUR.md`.
+
+Signature de publication : variables `EPARGNE_KEYSTORE_PATH`, `EPARGNE_KEYSTORE_PASSWORD`, `EPARGNE_KEY_ALIAS`
+(CI, poste de publication) ou `android/key.properties` (jamais versionné) :
 
 ```properties
 storeFile=/chemin/securise/epargneplus-upload.jks
@@ -39,7 +50,7 @@ keyAlias=upload
 keyPassword=…
 ```
 
-puis `flutter build appbundle --release`. Sans ce fichier, **aucun AAB publiable n'est produit** (voir `docs/GUIDE_PUBLICATION.md`).
+puis `flutter build appbundle --release --flavor play`. Sans clé, **aucun AAB publiable n'est produit** (voir `docs/GUIDE_PUBLICATION.md`).
 
 ## Architecture
 

@@ -1,0 +1,72 @@
+name: Publication
+
+# Publie une version (tag vX.Y.Z) sur GitHub Releases avec les APK signés et update.json.
+# Requiert les secrets EPARGNE_KEYSTORE_BASE64, EPARGNE_KEYSTORE_PASSWORD, EPARGNE_KEY_ALIAS
+# (voir docs/PUBLICATION_MISES_A_JOUR.md). Sans eux, la tâche s'arrête sans erreur.
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Clé de publication et état de la Release
+        id: pre
+        env:
+          KS: ${{ secrets.EPARGNE_KEYSTORE_BASE64 }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$KS" ]; then
+            echo "::notice::Secrets de signature absents : publication ignorée."
+            echo "go=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME" --jq '.assets[].name' 2>/dev/null | grep -qx update.json; then
+            echo "::notice::La Release $GITHUB_REF_NAME est déjà publiée."
+            echo "go=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "go=true" >> "$GITHUB_OUTPUT"
+      # À épingler par SHA complet (tags indiqués pour lisibilité).
+      - if: steps.pre.outputs.go == 'true'
+        uses: actions/checkout@v4
+      - if: steps.pre.outputs.go == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - if: steps.pre.outputs.go == 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
+      - if: steps.pre.outputs.go == 'true'
+        name: Tests
+        run: |
+          flutter --disable-analytics && dart --disable-analytics
+          flutter pub get
+          flutter test
+      - if: steps.pre.outputs.go == 'true'
+        name: Construction, vérification et publication
+        env:
+          KS: ${{ secrets.EPARGNE_KEYSTORE_BASE64 }}
+          EPARGNE_KEYSTORE_PASSWORD: ${{ secrets.EPARGNE_KEYSTORE_PASSWORD }}
+          EPARGNE_KEY_ALIAS: ${{ secrets.EPARGNE_KEY_ALIAS }}
+          GH_TOKEN: ${{ github.token }}
+          TARGET_COMMIT: ${{ github.sha }}
+        run: |
+          export EPARGNE_KEYSTORE_PATH="$RUNNER_TEMP/epargneplus-release.jks"
+          echo "$KS" | base64 -d > "$EPARGNE_KEYSTORE_PATH"
+          test "v$(sed -n 's/^version: *//p' pubspec.yaml | cut -d+ -f1)" = "$GITHUB_REF_NAME" || {
+            echo "::error::Le tag ne correspond pas à la version de pubspec.yaml"; exit 1; }
+          tool/publish_release.sh
+          rm -f "$EPARGNE_KEYSTORE_PATH"

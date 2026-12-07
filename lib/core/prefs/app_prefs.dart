@@ -30,6 +30,7 @@ class AppPrefs {
     this.reminderHour = 9,
     this.reminderMinute = 0,
     this.remindersDefault = false,
+    this.autoUpdateCheck = true,
   });
 
   final bool onboardingDone;
@@ -58,6 +59,9 @@ class AppPrefs {
   /// Rappel proposé par défaut à la création d'un projet (opt-in à la configuration).
   final bool remindersDefault;
 
+  /// Variante APK direct : vérifier les mises à jour à chaque ouverture (choix du porteur).
+  final bool autoUpdateCheck;
+
   AppPrefs copyWith({
     bool? onboardingDone,
     bool? setupDone,
@@ -83,6 +87,7 @@ class AppPrefs {
     int? reminderHour,
     int? reminderMinute,
     bool? remindersDefault,
+    bool? autoUpdateCheck,
   }) => AppPrefs(
     onboardingDone: onboardingDone ?? this.onboardingDone,
     setupDone: setupDone ?? this.setupDone,
@@ -107,6 +112,7 @@ class AppPrefs {
     reminderHour: reminderHour ?? this.reminderHour,
     reminderMinute: reminderMinute ?? this.reminderMinute,
     remindersDefault: remindersDefault ?? this.remindersDefault,
+    autoUpdateCheck: autoUpdateCheck ?? this.autoUpdateCheck,
   );
 
   static AppPrefs read(SharedPreferences p) => AppPrefs(
@@ -133,6 +139,7 @@ class AppPrefs {
     reminderHour: p.getInt('reminderHour') ?? 9,
     reminderMinute: p.getInt('reminderMinute') ?? 0,
     remindersDefault: p.getBool('remindersDefault') ?? false,
+    autoUpdateCheck: p.getBool('autoUpdateCheck') ?? true,
   );
 
   Future<void> write(SharedPreferences p) async {
@@ -163,6 +170,7 @@ class AppPrefs {
     await p.setInt('reminderHour', reminderHour);
     await p.setInt('reminderMinute', reminderMinute);
     await p.setBool('remindersDefault', remindersDefault);
+    await p.setBool('autoUpdateCheck', autoUpdateCheck);
   }
 }
 

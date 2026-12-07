@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:epargne_plus/app/app.dart';
@@ -14,6 +17,11 @@ import 'package:epargne_plus/features/projects/data/project_repository.dart';
 import 'package:epargne_plus/features/projects/domain/project.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:epargne_plus/core/update/update_platform.dart';
+import 'package:epargne_plus/core/update/update_service.dart';
+import 'package:epargne_plus/features/update/update_controller.dart';
+import 'package:crypto/crypto.dart';
+import 'package:epargne_plus/core/update/update_manifest.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -107,6 +115,8 @@ Future<Harness> pumpApp(
   bool disableAnimations = false,
   ThemeMode? theme,
   bool settleAtEnd = true,
+  UpdatePlatform? updatePlatform,
+  UpdateService? updateService,
 }) async {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   SharedPreferences.setMockInitialValues({...prefs, if (theme != null) 'themeMode': theme.name});
@@ -122,6 +132,8 @@ Future<Harness> pumpApp(
       clockProvider.overrideWithValue(clock),
       secretStoreProvider.overrideWithValue(MemorySecretStore()),
       systemExitProvider.overrideWithValue(() async => exits.add(1)),
+      updatePlatformProvider.overrideWithValue(updatePlatform ?? FakeUpdatePlatform()),
+      if (updateService != null) updateServiceProvider.overrideWithValue(updateService),
       feedbackProvider.overrideWith((ref) {
         final f = FeedbackService(clock: clock, player: sound, haptics: FakeHaptics());
         f.updatePrefs(ref.read(prefsProvider));
@@ -189,4 +201,76 @@ Future<void> gestureBack(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 16));
   await send('commitBackGesture');
   await settle(tester, rounds: 3);
+}
+
+/// Plate-forme de mise à jour factice : non prise en charge par défaut (aucun réseau en test).
+class FakeUpdatePlatform implements UpdatePlatform {
+  FakeUpdatePlatform({this.app = InstalledApp.unsupported, this.apkInfo, Directory? dir})
+    : _dir = dir ?? Directory.systemTemp.createTempSync('epargne_maj');
+  InstalledApp app;
+  ApkInfo? apkInfo;
+  final Directory _dir;
+  final installs = <String>[];
+  int settingsOpened = 0;
+
+  @override
+  Future<InstalledApp> info() async => app;
+  @override
+  Future<ApkInfo?> inspect(String path) async => apkInfo;
+  @override
+  Future<void> openInstallSettings() async => settingsOpened++;
+  @override
+  Future<bool> install(String path) async {
+    installs.add(path);
+    return true;
+  }
+
+  @override
+  Future<Directory> downloadDir() async => Directory('${_dir.path}/updates');
+}
+
+/// Service factice : manifeste fixe, téléchargement écrit des octets dont l'empreinte est publiée.
+class FakeUpdateService extends UpdateService {
+  FakeUpdateService(UpdateManifest m) : manifest = _withRealHash(m);
+
+  static final payload = utf8.encode('APK factice');
+
+  static UpdateManifest _withRealHash(UpdateManifest m) => UpdateManifest(
+    app: m.app,
+    versionName: m.versionName,
+    versionCode: m.versionCode,
+    minSdk: m.minSdk,
+    publishedAt: m.publishedAt,
+    notes: m.notes,
+    apks: [
+      for (final a in m.apks)
+        UpdateApk(abi: a.abi, url: a.url, size: payload.length, sha256: sha256.convert(payload).toString()),
+    ],
+  );
+
+  UpdateManifest manifest;
+  Exception? error;
+  int fetches = 0;
+  int downloads = 0;
+
+  @override
+  Future<UpdateManifest> fetchManifest() async {
+    fetches++;
+    if (error != null) throw error!;
+    return _withRealHash(manifest);
+  }
+
+  @override
+  Future<File> download(
+    UpdateApk apk,
+    File target, {
+    void Function(int received, int total)? onProgress,
+    UpdateCancelToken? cancel,
+  }) async {
+    downloads++;
+    await target.parent.create(recursive: true);
+    await target.writeAsBytes(payload);
+    onProgress?.call(payload.length, payload.length);
+    return target;
+  }
 }

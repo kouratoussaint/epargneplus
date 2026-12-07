@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../update/update_controller.dart';
 import '../../../app/services.dart';
 import '../../../core/engine/engine.dart';
 import '../../../core/prefs/app_prefs.dart';
@@ -181,6 +182,7 @@ class ProfileScreen extends ConsumerWidget {
                   SettingsGroup(
                     title: 'Aide et informations',
                     children: [
+                      const UpdateTile(),
                       SettingsTile(icon: Icons.help_outline_rounded, title: 'Aide', onTap: () => context.push('/help')),
                       SettingsTile(
                         icon: Icons.privacy_tip_outlined,
@@ -325,6 +327,44 @@ class ExperienceScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Entrée « Mises à jour » (masquée dans la variante Google Play).
+class UpdateTile extends ConsumerWidget {
+  const UpdateTile({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(updateControllerProvider);
+    if (s.phase == UpdatePhase.unsupported || s.installed?.supported == false) return const SizedBox.shrink();
+    final subtitle = switch (s.phase) {
+      UpdatePhase.available || UpdatePhase.downloading => 'Version ${s.manifest!.versionName} disponible',
+      UpdatePhase.ready => 'Version ${s.manifest!.versionName} prête à installer',
+      UpdatePhase.upToDate => 'Vous avez la dernière version',
+      UpdatePhase.checking => 'Recherche en cours…',
+      _ => 'Rechercher et installer une nouvelle version',
+    };
+    return SettingsTile(
+      icon: s.hasUpdate ? Icons.system_update_rounded : Icons.system_update_alt_rounded,
+      title: 'Mises à jour',
+      subtitle: subtitle,
+      trailing: s.hasUpdate
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(color: context.colors.accentLime, shape: BoxShape.circle),
+                ),
+                const SizedBox(width: 6),
+                const Icon(Icons.chevron_right_rounded),
+              ],
+            )
+          : null,
+      onTap: () => context.push('/updates'),
     );
   }
 }
