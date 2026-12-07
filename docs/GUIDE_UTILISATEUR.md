@@ -5,25 +5,40 @@
 **L'application ne garde pas votre argent et n'en déplace pas** : vous déclarez ce que vous mettez de côté (tontine,
 mobile money, coffre, banque…). Tout fonctionne sans Internet et reste sur votre téléphone.
 
+Toutes les dates s'affichent au format **JJ/MM/AAAA** ; chaque opération déclarée porte aussi son heure (« 15/03/2027 à 10:00 »).
+
 ## Premiers pas
 1. Présentation (facultative, « Passer » possible) puis configuration : prénom (facultatif), devise (FCFA par défaut), thème, rappels (désactivés par défaut).
 2. Accueil vide : « Quel projet souhaitez-vous réaliser ? » → **Créer un projet**.
 
 ## Créer un projet
-- Étape 1 : nom, catégorie, montant cible, épargne déjà disponible, priorité, date de départ, note.
+- Étape 1 : nom, catégorie, montant cible, épargne déjà disponible, priorité, **Je commence à épargner le**, note.
 - Étape 2 : choisissez ce que vous fixez :
-  - **Fixer une date** → l'application calcule le montant par échéance ;
+  - **Fixer une date** → vous indiquez **Je veux atteindre mon objectif le** ; l'application calcule le montant de chaque versement ;
   - **Fixer un montant** → elle calcule la durée et la date d'atteinte ;
-  - **Épargne libre** → pas d'échéancier.
-- La première échéance est affichée et modifiable (par défaut une période après le départ). Les dates suivent le
-  vrai calendrier (31 janvier → 28/29 février → 31 mars). La dernière échéance peut être plus petite pour tomber juste.
+  - **Épargne libre** → pas de calendrier de versements.
+- **1er versement prévu le** est affiché et modifiable (par défaut une période après le début de l'épargne) ; les
+  versements suivants tombent à la même date à chaque période, sur le vrai calendrier (31 janvier → 28/29 février →
+  31 mars). Le dernier versement peut être plus petit pour tomber juste.
+
+Les trois dates, en résumé :
+
+| Libellé | Signification |
+|---|---|
+| Je commence à épargner le | Jour où le projet démarre ; l'épargne déjà disponible est comptée à cette date. |
+| 1er versement prévu le | Date du premier versement prévu ; les suivants se répètent à chaque période. |
+| Je veux atteindre mon objectif le | Jour où vous voulez avoir réuni le montant (mode « Fixer une date »). |
+
+Dans un projet, **Fin prévue** est la date du dernier versement prévu du plan actuel ; **Fin initiale** celle du
+premier plan (avant tout réajustement).
 
 ## Simuler sans rien enregistrer
 Onglet **Simuler** : montant à épargner, durée nécessaire, ou capital accumulé (épargne initiale + versements, **sans
 intérêt**). Vous pouvez comparer plusieurs scénarios puis **Créer ce projet**.
 
 ## Déclarer un versement ou un retrait
-Depuis un projet : **Versement** ou **Retrait** → montant, date (pas dans le futur), note. Après confirmation :
+Depuis un projet : **Versement** ou **Retrait** → montant, date et heure (proposées à « maintenant », jamais dans le
+futur), note. Les opérations sont classées à la minute près. Après confirmation :
 « Épargne enregistrée — Aucun transfert d'argent effectué ». Une erreur se corrige par **annulation** (toucher
 l'opération) : l'historique reste visible et le total est recalculé.
 
@@ -33,8 +48,8 @@ montant (la date change) ou personnaliser. Vous voyez l'ancien et le nouveau pla
 précédentes restent consultables.
 
 ## Suivi
-Onglet **Suivi** : courbe du réel déclaré et de la prévision (pointillés), répartition par projet, prochaines
-échéances, historique filtrable, calendrier, exports CSV/PDF (attention : un export peut contenir des données personnelles).
+Onglet **Suivi** : courbe du réel déclaré et de la prévision (pointillés), répartition par projet, prochains
+versements prévus, historique filtrable, calendrier, exports CSV/PDF (attention : un export peut contenir des données personnelles).
 
 ## Rappels
 Activables par projet. Discrets par défaut (sans montant, contenu masqué sur l'écran verrouillé). Ils peuvent arriver

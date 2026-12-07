@@ -27,6 +27,9 @@ Légende : 🔒 confidentialité · 💶 coûts · 📦 publication — à valid
 | M10 | Mode « Épargne libre » à la création : version de plan sans échéance, aucun rappel. |
 | M11 | Simulation → projet : la date de départ est conservée si elle est passée (≤ 1 an) ; si elle est future, le projet est créé aujourd'hui et les échéances suivent la date simulée. |
 | M12 | Mode capital : aucun champ de rendement (maquette 10 corrigée) ; P = 0 admis en simulation seulement. |
+| M13 | **Heure des opérations** (demande du porteur) : chaque versement, retrait et annulation porte une heure locale HH:MM (colonne `effective_time`, schéma v2). L'ordre du registre est date → heure → (annulation après l'opération annulée) → saisie. Un retrait est refusé s'il rend le solde négatif **à n'importe quel instant** (contrôle chronologique, plus seulement en fin de journée). L'heure ne peut pas dépasser l'heure actuelle le jour même. Migration v1 → v2 : l'heure de saisie est reprise pour les opérations saisies le jour même, `00:00` pour les opérations rétrodatées (heure inconnue). Sauvegardes v1 acceptées (heure `00:00`). |
+| M14 | **Dates affichées au format JJ/MM/AAAA** partout (écrans, notifications, PDF, CSV), heure en `HH:MM` 24 h. Seuls les titres de mois du calendrier gardent le nom du mois (« Avril 2027 »), l'axe des graphiques affiche `MM/AAAA`. Le **CSV** passe de dates ISO à `JJ/MM/AAAA` + colonne `heure` (choix du porteur, prime sur la spécification qui prévoyait l'ISO) : un tableur français l'interprète directement comme une date. |
+| M15 | **Vocabulaire des dates** (les termes « échéance souhaitée », « première échéance » et « date de départ » prêtaient à confusion) : « Je commence à épargner le » (début de l'épargne), « 1er versement prévu le », « Je veux atteindre mon objectif le » (date objectif), « J'épargne jusqu'au » (simulation capital) ; dans le projet « Fin prévue » / « Fin initiale », « Calendrier des versements », « Versement prévu n°N ». Chaque date du formulaire porte une ligne d'explication. Le mot « échéance » n'apparaît plus dans l'interface. |
 
 ## Interface et marque
 | # | Décision |
@@ -37,6 +40,7 @@ Légende : 🔒 confidentialité · 💶 coûts · 📦 publication — à valid
 | U4 | Icône launcher : pictogramme seul extrait du master, fond blanc, adaptatif (zone de sécurité 66 dp vérifiée cercle + squircle). Pas d'icône monochrome « thémée » Android 13 (elle supposerait une recoloration du logo). Petite icône de notification = pictogramme générique « cible » blanc (exigence Android), pas le logo. |
 | U5 | Illustrations : SVG **originaux** dans la palette (aucun découpage des maquettes ni des planches) ; pas de personnages. |
 | U6 | Bordure des champs `fieldOutline` (#718096, ≥ 3:1) ajoutée aux tokens ; `outline` (#CBD5E1) réservé aux séparateurs. Barre de progression citron avec liseré foncé + valeur textuelle (contraste composant). |
+| U8 | **Transitions de page Android : « fade forwards »** au lieu de la transition prédictive. Avec les onglets à navigateurs imbriqués, la transition prédictive de Flutter laissait l'écran du dessus de **chaque** navigateur s'abonner au geste retour : un seul geste pouvait dépiler plusieurs écrans (ex. Versement → Accueil au lieu du projet). Le geste retour système reste pris en charge ; seule l'animation d'aperçu n'est plus affichée. Couvert par 35 tests de parcours (bouton et geste prédictif). |
 | U7 | Navigation basse masquée sur les formulaires plein écran (nouveau projet, versement/retrait, réajustement) ; conservée ailleurs. Pas de menu hamburger. |
 
 ## Sécurité et confidentialité

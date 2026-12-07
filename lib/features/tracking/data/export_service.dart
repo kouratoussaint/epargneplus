@@ -17,12 +17,13 @@ String csvCell(String v, {String sep = ';'}) {
   return s;
 }
 
-/// CSV UTF-8 (BOM), séparateur « ; », dates ISO, montants en unités principales.
+/// CSV UTF-8 (BOM), séparateur « ; », dates JJ/MM/AAAA et heure HH:MM, montants en unités principales.
 String buildOperationsCsv(List<ProjectSnapshot> projects, {String sep = ';'}) {
   final b = StringBuffer('﻿');
   b.writeln(
     [
       'date',
+      'heure',
       'projet',
       'nature',
       'montant',
@@ -40,7 +41,8 @@ String buildOperationsCsv(List<ProjectSnapshot> projects, {String sep = ';'}) {
         : '${minor ~/ c.minorPerMajor},${(minor.abs() % c.minorPerMajor).toString().padLeft(c.decimals, '0')}';
     b.writeln(
       [
-        s.project.initialDate.toIso(),
+        DateFormatFr.dmy(s.project.initialDate),
+        '',
         s.project.name,
         'epargne_initiale',
         amt(s.project.initial),
@@ -54,7 +56,8 @@ String buildOperationsCsv(List<ProjectSnapshot> projects, {String sep = ';'}) {
     for (final e in s.ledger.chronological) {
       b.writeln(
         [
-          e.effectiveDate.toIso(),
+          DateFormatFr.dmy(e.effectiveDate),
+          DateFormatFr.time(e.effectiveMinute),
           s.project.name,
           e.type.id,
           amt(s.ledger.signedAmount(e)),
@@ -84,7 +87,6 @@ Future<Uint8List> buildReportPdf(
   final royal = PdfColor.fromInt(0xFF0059C7);
   final grey = PdfColor.fromInt(0xFF475569);
   final doc = pw.Document(title: 'Épargne+ — rapport', author: 'Épargne+', creator: 'Épargne+');
-  final today = CivilDate.fromDateTime(generatedAt);
   String m(int v, Currency c) =>
       MoneyFormat.format(v, c).replaceAll(MoneyFormat.groupSep, ' ').replaceAll(MoneyFormat.nbsp, ' ');
 
@@ -117,7 +119,7 @@ Future<Uint8List> buildReportPdf(
           if (logo != null) pw.Image(pw.MemoryImage(logo), height: 42),
           pw.Spacer(),
           pw.Text(
-            'Généré le ${DateFormatFr.long(today)}',
+            'Généré le ${DateFormatFr.instant(generatedAt)}',
             style: pw.TextStyle(font: f, fontSize: 9, color: grey),
           ),
         ],
@@ -178,7 +180,7 @@ Future<Uint8List> buildReportPdf(
                 if (s.metrics.excess > 0) kv('Dépassement', m(s.metrics.excess, s.currency)),
                 kv('Progression', MoneyFormat.percentBp(s.metrics.progressBp).replaceAll(MoneyFormat.nbsp, ' ')),
                 kv('Statut', s.project.status.label),
-                if (s.plannedEnd != null) kv('Échéance prévue', DateFormatFr.long(s.plannedEnd!)),
+                if (s.plannedEnd != null) kv('Fin prévue', DateFormatFr.dmy(s.plannedEnd!)),
               ],
             ),
           ),
@@ -190,12 +192,12 @@ Future<Uint8List> buildReportPdf(
           pw.TableHelper.fromTextArray(
             headerStyle: pw.TextStyle(font: fb, fontSize: 9, color: navy),
             cellStyle: pw.TextStyle(font: f, fontSize: 9),
-            headers: ['Date', 'Nature', 'Montant', 'Statut'],
+            headers: ['Date et heure', 'Nature', 'Montant', 'Statut'],
             data: [
-              [s.project.initialDate.toIso(), 'Épargne initiale', m(s.project.initial, s.currency), ''],
+              [DateFormatFr.dmy(s.project.initialDate), 'Épargne initiale', m(s.project.initial, s.currency), ''],
               for (final e in s.ledger.chronological)
                 [
-                  e.effectiveDate.toIso(),
+                  e.when,
                   e.type.label,
                   m(s.ledger.signedAmount(e), s.currency),
                   s.ledger.isReversed(e.id) ? 'Annulé' : '',
@@ -204,22 +206,26 @@ Future<Uint8List> buildReportPdf(
           ),
           pw.SizedBox(height: 8),
           pw.Text(
-            'Prévision (échéances futures, non réalisées)',
+            'Prévision (versements prévus, non réalisés)',
             style: pw.TextStyle(font: fb, fontSize: 11, color: royal),
           ),
           if (s.metrics.installments.where((i) => i.state != InstallmentState.covered).isEmpty)
             pw.Text(
-              'Aucune échéance future.',
+              'Aucun versement prévu.',
               style: pw.TextStyle(font: f, fontSize: 9, color: grey),
             )
           else
             pw.TableHelper.fromTextArray(
               headerStyle: pw.TextStyle(font: fb, fontSize: 9, color: navy),
               cellStyle: pw.TextStyle(font: f, fontSize: 9),
-              headers: ['Échéance', 'Montant prévu', 'Reste à couvrir'],
+              headers: ['Versement prévu le', 'Montant prévu', 'Reste à couvrir'],
               data: [
                 for (final i in s.metrics.installments.where((i) => i.state != InstallmentState.covered).take(60))
-                  [i.installment.dueDate.toIso(), m(i.installment.planned, s.currency), m(i.remainder, s.currency)],
+                  [
+                    DateFormatFr.dmy(i.installment.dueDate),
+                    m(i.installment.planned, s.currency),
+                    m(i.remainder, s.currency),
+                  ],
               ],
             ),
         ],

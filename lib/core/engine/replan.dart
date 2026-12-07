@@ -84,7 +84,7 @@ ReplanProposal replan({
     case ReplanPolicy.keepDate:
       final td = current.targetDate ?? currentEnd;
       if (td == null) {
-        throw const InvalidDateOrderError('Ce plan n’a pas de date cible à conserver.');
+        throw const InvalidDateOrderError('Ce plan n’a pas de date objectif à conserver.');
       }
       final idx = firstIndexAfter(current.schedule, asOf);
       final firstDue = current.frequency == Frequency.custom
@@ -150,7 +150,7 @@ ReplanProposal replan({
         );
       } else {
         final td = customTargetDate ?? current.targetDate ?? currentEnd;
-        if (td == null) throw const InvalidDateOrderError('Indiquez un montant ou une date cible.');
+        if (td == null) throw const InvalidDateOrderError('Indiquez un montant ou une date objectif.');
         if (td <= asOf && net < target) throw WindowTooShortError(firstDue: firstDue, targetDate: td);
         result = simulateAmount(
           SimulationInput(

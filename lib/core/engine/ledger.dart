@@ -1,4 +1,5 @@
 import '../dates/civil_date.dart';
+import '../dates/date_format_fr.dart';
 import 'engine_errors.dart';
 
 enum LedgerType {
@@ -20,9 +21,10 @@ class LedgerEntry {
     required this.amount,
     required this.effectiveDate,
     required this.createdAt,
+    this.effectiveMinute = 0,
     this.note,
     this.reversesId,
-  });
+  }) : assert(effectiveMinute >= 0 && effectiveMinute < 1440);
 
   final String id;
   final LedgerType type;
@@ -30,9 +32,24 @@ class LedgerEntry {
   /// Toujours strictement positif ; le signe se déduit du type.
   final int amount;
   final CivilDate effectiveDate;
+
+  /// Heure locale de l'opération, en minutes depuis minuit (0..1439).
+  final int effectiveMinute;
+
+  /// Horodatage UTC de saisie (audit).
   final DateTime createdAt;
   final String? note;
   final String? reversesId;
+
+  /// « 15/03/2027 à 14:30 »
+  String get when => DateFormatFr.dateTime(effectiveDate, effectiveMinute);
+}
+
+/// Solde après une opération, dans l'ordre chronologique (date, heure, saisie).
+class TimelinePoint {
+  const TimelinePoint(this.entry, this.balance);
+  final LedgerEntry entry;
+  final int balance;
 }
 
 class BalancePoint {
@@ -81,6 +98,11 @@ class Ledger {
   static int _cmp(LedgerEntry a, LedgerEntry b) {
     final c = a.effectiveDate.compareTo(b.effectiveDate);
     if (c != 0) return c;
+    final m = a.effectiveMinute.compareTo(b.effectiveMinute);
+    if (m != 0) return m;
+    // Une annulation porte la date et l'heure de l'opération annulée : elle se place toujours après.
+    final r = (a.type == LedgerType.reversal ? 1 : 0).compareTo(b.type == LedgerType.reversal ? 1 : 0);
+    if (r != 0) return r;
     final t = a.createdAt.compareTo(b.createdAt);
     if (t != 0) return t;
     return a.id.compareTo(b.id);
@@ -119,9 +141,16 @@ class Ledger {
     return out;
   }
 
+  /// Solde après chaque opération, dans l'ordre chronologique exact.
+  List<TimelinePoint> timeline() {
+    var bal = initial;
+    return [for (final e in chronological) TimelinePoint(e, bal += signedAmount(e))];
+  }
+
   /// Valide une nouvelle opération ; lève [LedgerError] si refusée.
+  /// [nowMinute] : heure locale actuelle (minutes) pour refuser une heure future le jour même.
   /// Le registre n'est jamais modifié : la validation précède l'écriture.
-  void validateNew(LedgerEntry e, {required CivilDate today}) {
+  void validateNew(LedgerEntry e, {required CivilDate today, int? nowMinute}) {
     if (e.type != LedgerType.reversal) {
       if (e.amount <= 0) {
         throw const LedgerError(LedgerErrorCode.nonPositiveAmount, 'Le montant doit être supérieur à zéro.');
@@ -129,7 +158,7 @@ class Ledger {
       if (e.amount > EngineLimits.maxAmountMinor) {
         throw const LedgerError(LedgerErrorCode.amountOutOfBounds, 'Montant trop élevé.');
       }
-      if (e.effectiveDate > today) {
+      if (e.effectiveDate > today || (e.effectiveDate == today && nowMinute != null && e.effectiveMinute > nowMinute)) {
         throw const LedgerError(
           LedgerErrorCode.futureDate,
           'Une opération réelle ne peut pas être datée dans le futur.',
@@ -149,26 +178,28 @@ class Ledger {
       if (isReversed(orig.id)) {
         throw const LedgerError(LedgerErrorCode.alreadyReversed, 'Cette opération est déjà annulée.');
       }
-      if (e.amount != orig.amount || e.effectiveDate != orig.effectiveDate) {
+      if (e.amount != orig.amount ||
+          e.effectiveDate != orig.effectiveDate ||
+          e.effectiveMinute != orig.effectiveMinute) {
         throw const LedgerError(LedgerErrorCode.unknownEntry, 'Annulation incohérente avec l’opération d’origine.');
       }
     }
+    // Contrôle chronologique (date, heure, saisie) : le solde ne doit jamais être négatif.
     final candidate = Ledger(initial: initial, initialDate: initialDate, entries: [...entries, e]);
-    final points = candidate.endOfDayBalances();
-    for (var i = 0; i < points.length; i++) {
-      if (points[i].balance < 0) {
-        final isLast = i == points.length - 1 && e.type == LedgerType.withdrawal;
+    for (final p in candidate.timeline()) {
+      if (p.balance < 0) {
+        final own = identical(p.entry, e) && e.type == LedgerType.withdrawal;
         throw LedgerError(
-          isLast ? LedgerErrorCode.insufficientBalance : LedgerErrorCode.negativeBalanceInHistory,
-          isLast
-              ? 'Le retrait dépasse l’épargne déclarée disponible.'
-              : 'Cette opération rendrait le solde négatif au ${points[i].date.toIso()}.',
+          own ? LedgerErrorCode.insufficientBalance : LedgerErrorCode.negativeBalanceInHistory,
+          own
+              ? 'Le retrait dépasse l’épargne déclarée disponible le ${p.entry.when}.'
+              : 'Cette opération rendrait le solde négatif le ${p.entry.when}.',
         );
       }
     }
   }
 
-  /// Construit l'annulation d'une opération (même montant, même date effective).
+  /// Construit l'annulation d'une opération (même montant, mêmes date et heure effectives).
   LedgerEntry buildReversal(String entryId, {required String newId, required DateTime createdAt, String? note}) {
     final orig = _byId[entryId];
     if (orig == null) {
@@ -179,6 +210,7 @@ class Ledger {
       type: LedgerType.reversal,
       amount: orig.amount,
       effectiveDate: orig.effectiveDate,
+      effectiveMinute: orig.effectiveMinute,
       createdAt: createdAt,
       note: note,
       reversesId: orig.id,

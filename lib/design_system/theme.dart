@@ -94,8 +94,17 @@ ThemeData buildTheme(Brightness brightness, {bool transitions = true}) {
     extensions: [c],
     visualDensity: VisualDensity.standard,
     materialTapTargetSize: MaterialTapTargetSize.padded,
+    // Android : transition « fade forwards » native. La transition prédictive de page est écartée :
+    // avec des navigateurs imbriqués (onglets conservés), chaque page au sommet de SON navigateur
+    // intercepte le geste prédictif, et un seul geste fermait plusieurs écrans (ex. Versement + Projet).
+    // Le geste reste traité par le routeur, qui ne ferme que l'écran visible.
     pageTransitionsTheme: transitions
-        ? const PageTransitionsTheme()
+        ? const PageTransitionsTheme(
+            builders: {
+              TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+              TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
+            },
+          )
         : const PageTransitionsTheme(
             builders: {
               TargetPlatform.android: _NoTransitionsBuilder(),

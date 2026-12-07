@@ -125,7 +125,9 @@ class _DirtyFormScopeState extends State<DirtyFormScope> {
     return PopScope<Object?>(
       canPop: canPop,
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop) return;
+        // Un autre PopScope de la même page peut bloquer le retour (ex. étape précédente) :
+        // on n'intervient que si c'est ce formulaire qui retient la sortie.
+        if (didPop || canPop) return;
         _handle();
       },
       child: widget.child,

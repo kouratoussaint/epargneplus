@@ -1,4 +1,5 @@
 import '../dates/civil_date.dart';
+import '../dates/date_format_fr.dart';
 import 'engine_errors.dart';
 import 'schedule.dart';
 
@@ -134,7 +135,7 @@ class SimulationResult {
 void _checkCommon(SimulationInput i) {
   checkAmount('épargne initiale', i.initial, allowZero: true);
   if (i.firstDue < i.startDate) {
-    throw const InvalidDateOrderError('La première échéance ne peut pas précéder la date de départ.');
+    throw const InvalidDateOrderError('Le 1er versement ne peut pas être prévu avant le début de l’épargne.');
   }
 }
 
@@ -163,8 +164,8 @@ int ceilDiv(int a, int b) => (a + b - 1) ~/ b;
 
 List<String> _assumptions(SimulationInput i) => [
   'Aucun intérêt, frais ni rendement n’est pris en compte.',
-  'Échéances ${i.frequency.label.toLowerCase()}s calculées sur le calendrier civil réel.',
-  'Première échéance le ${i.firstDue.toIso()} ; départ le ${i.startDate.toIso()}.',
+  'Versements prévus selon une fréquence ${i.frequency.label.toLowerCase()}, sur le calendrier réel.',
+  'Début de l’épargne le ${DateFormatFr.dmy(i.startDate)} ; 1er versement prévu le ${DateFormatFr.dmy(i.firstDue)}.',
   if (i.initial > 0) 'L’épargne initiale est comptée une seule fois.',
   'Simulation indicative : aucun argent n’est déplacé.',
 ];
@@ -174,7 +175,9 @@ SimulationResult simulateAmount(SimulationInput input) {
   _checkCommon(input);
   checkAmount('montant cible', input.target);
   final targetDate = input.targetDate;
-  if (targetDate == null) throw const InvalidDateOrderError('Date cible requise.');
+  if (targetDate == null) {
+    throw const InvalidDateOrderError('Indiquez la date à laquelle vous voulez atteindre l’objectif.');
+  }
   final remaining = input.target - input.initial;
   final warnings = <SimulationWarning>{};
   if (remaining <= 0) {
@@ -188,7 +191,7 @@ SimulationResult simulateAmount(SimulationInput input) {
     );
   }
   if (targetDate < input.startDate) {
-    throw const InvalidDateOrderError('La date cible doit suivre la date de départ.');
+    throw const InvalidDateOrderError('La date objectif doit suivre le début de l’épargne.');
   }
   final dates = generateDates(input.schedule, targetDate);
   final n = dates.length;
@@ -250,9 +253,9 @@ SimulationResult simulateCapital(SimulationInput input) {
     dates = generateCount(input.schedule, input.periods!);
   } else {
     final td = input.targetDate;
-    if (td == null) throw const InvalidDateOrderError('Date limite ou durée requise.');
+    if (td == null) throw const InvalidDateOrderError('Indiquez jusqu’à quand vous épargnez, ou une durée.');
     if (td < input.startDate) {
-      throw const InvalidDateOrderError('La date limite doit suivre la date de départ.');
+      throw const InvalidDateOrderError('La date de fin doit suivre le début de l’épargne.');
     }
     dates = generateDates(input.schedule, td);
   }

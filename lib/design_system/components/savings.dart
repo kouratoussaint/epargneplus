@@ -133,7 +133,7 @@ class ProjectCard extends StatelessWidget {
                 children: [
                   Icon(Icons.event_outlined, size: 15, color: c.textSecondary),
                   const SizedBox(width: 4),
-                  Expanded(child: Text('Échéance prévue : ${DateFormatFr.short(end)}', style: context.text.bodySmall)),
+                  Expanded(child: Text('Fin prévue : ${DateFormatFr.dmy(end)}', style: context.text.bodySmall)),
                 ],
               ),
             ],
@@ -283,7 +283,7 @@ class TransactionRow extends StatelessWidget {
     final amount = hidden ? '••••••' : MoneyFormat.format(signed, currency, signed: true);
     return Semantics(
       label:
-          '$label${reversed ? ', annulé' : ''}, $amount, le ${DateFormatFr.long(entry.effectiveDate)}'
+          '$label${reversed ? ', annulé' : ''}, $amount, le ${entry.when}'
           '${projectName != null ? ', projet $projectName' : ''}',
       button: onTap != null,
       excludeSemantics: true,
@@ -311,7 +311,9 @@ class TransactionRow extends StatelessWidget {
                     Text(label, style: context.text.titleSmall),
                     Text(
                       [
-                        DateFormatFr.short(entry.effectiveDate),
+                        entry.type == LedgerType.reversal
+                            ? 'Opération du ${entry.when} · annulée le ${DateFormatFr.instant(entry.createdAt)}'
+                            : entry.when,
                         ?projectName,
                         if (entry.note != null) entry.note!,
                       ].join(' · '),
@@ -407,12 +409,12 @@ class _SavingsChartCardState extends State<SavingsChartCard> {
     final summary = StringBuffer('${widget.title}. ');
     if (lastActual != null) {
       summary.write(
-        'Épargne réelle déclarée : ${MoneyFormat.format(lastActual.value, widget.currency)} au ${DateFormatFr.long(lastActual.date)}. ',
+        'Épargne réelle déclarée : ${MoneyFormat.format(lastActual.value, widget.currency)} au ${DateFormatFr.dmy(lastActual.date)}. ',
       );
     }
     if (lastForecast != null) {
       summary.write(
-        'Prévision : ${MoneyFormat.format(lastForecast.value, widget.currency)} au ${DateFormatFr.long(lastForecast.date)}.',
+        'Prévision : ${MoneyFormat.format(lastForecast.value, widget.currency)} au ${DateFormatFr.dmy(lastForecast.date)}.',
       );
     }
     final span = (x1 - x0).toDouble();
@@ -464,7 +466,7 @@ class _SavingsChartCardState extends State<SavingsChartCard> {
                         getTooltipItems: (spots) => [
                           for (final s in spots)
                             LineTooltipItem(
-                              '${DateFormatFr.short(CivilDate.fromEpochDay(x0 + s.x.round()))}\n${MoneyFormat.format(s.y.round(), widget.currency)}',
+                              '${DateFormatFr.dmy(CivilDate.fromEpochDay(x0 + s.x.round()))}\n${MoneyFormat.format(s.y.round(), widget.currency)}',
                               const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
                             ),
                         ],
@@ -516,10 +518,7 @@ class _SavingsChartCardState extends State<SavingsChartCard> {
                             final d = CivilDate.fromEpochDay(x0 + v.round());
                             return Padding(
                               padding: const EdgeInsets.only(top: 6),
-                              child: Text(
-                                '${DateFormatFr.monthsShort[d.month - 1]} ${d.year % 100}',
-                                style: context.text.bodySmall,
-                              ),
+                              child: Text(DateFormatFr.monthNumeric(d), style: context.text.bodySmall),
                             );
                           },
                         ),
@@ -615,7 +614,7 @@ class _ChartTable extends StatelessWidget {
             child: Row(
               children: [
                 SizedBox(width: 56, child: Text(r.$1, style: context.text.labelMedium)),
-                Expanded(child: Text(DateFormatFr.short(r.$2.date), style: context.text.bodyMedium)),
+                Expanded(child: Text(DateFormatFr.dmy(r.$2.date), style: context.text.bodyMedium)),
                 Text(
                   MoneyFormat.format(r.$2.value, currency),
                   style: amountStyle(context, size: 14, weight: FontWeight.w700),

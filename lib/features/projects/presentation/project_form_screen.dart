@@ -15,7 +15,7 @@ import '../domain/project.dart';
 enum PlanChoice {
   byDate('Fixer une date', 'L’application calcule le montant par période.'),
   byAmount('Fixer un montant', 'L’application calcule la durée et la date d’atteinte.'),
-  free('Épargne libre', 'Sans échéancier : vous déclarez vos versements quand vous le souhaitez.');
+  free('Épargne libre', 'Sans calendrier : vous déclarez vos versements quand vous le souhaitez.');
 
   const PlanChoice(this.label, this.help);
   final String label;
@@ -44,7 +44,9 @@ PlanPreview computePlanPreview({
   if (target == null || target <= 0) return const PlanPreview(error: 'Indiquez un montant cible supérieur à zéro.');
   try {
     if (choice == PlanChoice.byDate) {
-      if (targetDate == null) return const PlanPreview(error: 'Choisissez une date cible.');
+      if (targetDate == null) {
+        return const PlanPreview(error: 'Choisissez la date à laquelle vous voulez atteindre l’objectif.');
+      }
       return PlanPreview(
         result: simulateAmount(
           SimulationInput(
@@ -306,83 +308,84 @@ class _ProjectFormScreenState extends ConsumerState<ProjectFormScreen> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final stepCount = _isEdit ? 1 : 2;
-    return DirtyFormScope(
-      dirty: _dirty,
-      saving: _saving,
-      onSaveDraft: _isEdit || !ref.watch(prefsProvider).draftsEnabled ? null : _saveDraft,
-      onDiscard: _isEdit ? null : _discardDraft,
-      child: Scaffold(
-        appBar: SubPageBar(
-          title: _isEdit ? 'Modifier le projet' : 'Nouveau projet',
-          onBack: () {
-            if (_step == 1) {
-              setState(() => _step = 0);
-            } else {
-              Navigator.of(context).maybePop();
-            }
-          },
-          trailing: _isEdit
-              ? null
-              : Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(color: c.surfaceTint, borderRadius: BorderRadius.circular(Radii.chip)),
-                  child: Text(
-                    'Étape ${_step + 1}/$stepCount',
-                    style: context.text.labelMedium?.copyWith(color: c.primary, fontWeight: FontWeight.w700),
+    // Étape 2 : le retour (système ou flèche) ramène à l'étape 1 sans quitter le formulaire.
+    return PopScope<Object?>(
+      canPop: _step == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _step == 1 && !_saving) setState(() => _step = 0);
+      },
+      child: DirtyFormScope(
+        dirty: _dirty && _step == 0,
+        saving: _saving,
+        onSaveDraft: _isEdit || !ref.watch(prefsProvider).draftsEnabled ? null : _saveDraft,
+        onDiscard: _isEdit ? null : _discardDraft,
+        child: Scaffold(
+          appBar: SubPageBar(
+            title: _isEdit ? 'Modifier le projet' : 'Nouveau projet',
+            onBack: () => Navigator.of(context).maybePop(),
+            trailing: _isEdit
+                ? null
+                : Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(color: c.surfaceTint, borderRadius: BorderRadius.circular(Radii.chip)),
+                    child: Text(
+                      'Étape ${_step + 1}/$stepCount',
+                      style: context.text.labelMedium?.copyWith(color: c.primary, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+          ),
+          body: SafeArea(
+            top: false,
+            child: Column(
+              children: [
+                if (!_isEdit)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Space.screenH),
+                    child: SavingsProgressBar(bp: (_step + 1) * 5000, height: 8, label: 'Étape du formulaire'),
+                  ),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(Space.screenH, Space.md, Space.screenH, Space.xl),
+                    children: [
+                      if (_draftRestored && _step == 0)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: Space.sm),
+                          child: InlineMessage(text: 'Brouillon restauré. Vous pouvez le compléter ou l’abandonner.'),
+                        ),
+                      if (_step == 0) ..._infoStep(context) else ..._planStep(context),
+                    ],
                   ),
                 ),
-        ),
-        body: SafeArea(
-          top: false,
-          child: Column(
-            children: [
-              if (!_isEdit)
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Space.screenH),
-                  child: SavingsProgressBar(bp: (_step + 1) * 5000, height: 8, label: 'Étape du formulaire'),
+                  padding: const EdgeInsets.fromLTRB(Space.screenH, Space.xs, Space.screenH, Space.md),
+                  child: _step == 0 && !_isEdit
+                      ? AppButton(
+                          label: 'Continuer',
+                          trailingIcon: Icons.arrow_forward_rounded,
+                          onPressed: () {
+                            if (!_step1Valid) {
+                              setState(() => _showErrors = true);
+                              ref.read(feedbackProvider).emit(FeedbackEvent.error);
+                              return;
+                            }
+                            setState(() {
+                              _step = 1;
+                              _showErrors = false;
+                            });
+                          },
+                        )
+                      : AppButton(
+                          label: _isEdit ? 'Enregistrer les modifications' : 'Enregistrer le projet',
+                          icon: Icons.check_rounded,
+                          kind: _isEdit ? ButtonKind.primary : ButtonKind.lime,
+                          loading: _saving,
+                          onPressed: (_isEdit ? _step1Valid : (_choice == PlanChoice.free || _preview.result != null))
+                              ? _save
+                              : () => setState(() => _showErrors = true),
+                        ),
                 ),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(Space.screenH, Space.md, Space.screenH, Space.xl),
-                  children: [
-                    if (_draftRestored && _step == 0)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: Space.sm),
-                        child: InlineMessage(text: 'Brouillon restauré. Vous pouvez le compléter ou l’abandonner.'),
-                      ),
-                    if (_step == 0) ..._infoStep(context) else ..._planStep(context),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(Space.screenH, Space.xs, Space.screenH, Space.md),
-                child: _step == 0 && !_isEdit
-                    ? AppButton(
-                        label: 'Continuer',
-                        trailingIcon: Icons.arrow_forward_rounded,
-                        onPressed: () {
-                          if (!_step1Valid) {
-                            setState(() => _showErrors = true);
-                            ref.read(feedbackProvider).emit(FeedbackEvent.error);
-                            return;
-                          }
-                          setState(() {
-                            _step = 1;
-                            _showErrors = false;
-                          });
-                        },
-                      )
-                    : AppButton(
-                        label: _isEdit ? 'Enregistrer les modifications' : 'Enregistrer le projet',
-                        icon: Icons.check_rounded,
-                        kind: _isEdit ? ButtonKind.primary : ButtonKind.lime,
-                        loading: _saving,
-                        onPressed: (_isEdit ? _step1Valid : (_choice == PlanChoice.free || _preview.result != null))
-                            ? _save
-                            : () => setState(() => _showErrors = true),
-                      ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -487,13 +490,14 @@ class _ProjectFormScreenState extends ConsumerState<ProjectFormScreen> {
       const SizedBox(height: Space.md),
       if (!_isEdit)
         FieldRow(
-          label: 'Date de départ',
+          label: 'Je commence à épargner le',
           icon: Icons.flag_outlined,
+          hint: 'Le jour où le projet démarre : l’épargne initiale est comptée à cette date.',
           child: DateField(
             value: _start,
             first: ref.read(clockProvider).today().addDays(-366),
             last: ref.read(clockProvider).today(),
-            semanticLabel: 'Date de départ',
+            semanticLabel: 'Début de l’épargne',
             onChanged: (d) => setState(() {
               _start = d;
               _firstDue = null;
@@ -560,13 +564,14 @@ class _ProjectFormScreenState extends ConsumerState<ProjectFormScreen> {
           ),
         ),
         FieldRow(
-          label: 'Première échéance',
+          label: '1er versement prévu le',
           icon: Icons.event_outlined,
+          hint: 'La date du premier versement ; les suivants tombent à la même date à chaque période.',
           child: DateField(
             value: _effectiveFirstDue,
             first: _start,
             last: _start.addDays(400),
-            semanticLabel: 'Première échéance',
+            semanticLabel: 'Premier versement prévu',
             onChanged: (d) => setState(() {
               _firstDue = d;
               _dirty = true;
@@ -575,15 +580,18 @@ class _ProjectFormScreenState extends ConsumerState<ProjectFormScreen> {
         ),
         if (_choice == PlanChoice.byDate)
           FieldRow(
-            label: 'Échéance souhaitée',
+            label: 'Je veux atteindre mon objectif le',
             icon: Icons.calendar_month_outlined,
+            hint: 'Le jour où vous voulez avoir réuni le montant de l’objectif.',
             required: true,
             child: DateField(
               value: _targetDate,
               first: _start,
               last: today.addDays(365 * 30),
-              semanticLabel: 'Échéance souhaitée',
-              errorText: _showErrors && _targetDate == null ? 'Choisissez une date cible.' : null,
+              semanticLabel: 'Date objectif',
+              errorText: _showErrors && _targetDate == null
+                  ? 'Choisissez la date à laquelle vous voulez atteindre l’objectif.'
+                  : null,
               onChanged: (d) => setState(() {
                 _targetDate = d;
                 _dirty = true;
@@ -612,7 +620,7 @@ class _ProjectFormScreenState extends ConsumerState<ProjectFormScreen> {
                   ),
                   OutlinedButton(
                     onPressed: () => setState(() => _targetDate = _effectiveFirstDue),
-                    child: const Text('Reporter la date cible'),
+                    child: const Text('Reporter la date objectif'),
                   ),
                 ],
               ),
@@ -629,7 +637,7 @@ class _ProjectFormScreenState extends ConsumerState<ProjectFormScreen> {
         ),
       ] else
         const InlineMessage(
-          text: 'Sans échéancier, aucun rappel n’est programmé. Vous pourrez définir un plan plus tard.',
+          text: 'Sans calendrier de versements, aucun rappel n’est programmé. Vous pourrez définir un plan plus tard.',
         ),
     ];
   }
@@ -651,11 +659,11 @@ class _PlanPreviewCard extends StatelessWidget {
     } else if (choice == PlanChoice.byDate) {
       text =
           'Pour atteindre votre objectif, prévoyez ${MoneyFormat.format(result.periodicAmount, currency)} ${f.perPeriod} '
-          'sur ${result.periods} échéance(s), jusqu’au ${DateFormatFr.long(result.lastDate!)}.';
+          'en ${result.periods} versement(s), jusqu’au ${DateFormatFr.dmy(result.lastDate!)}.';
     } else {
       text =
           'Avec ${MoneyFormat.format(result.periodicAmount, currency)} ${f.perPeriod}, l’objectif serait atteint '
-          'le ${DateFormatFr.long(result.lastDate!)} (${result.periods} échéance(s)).';
+          'le ${DateFormatFr.dmy(result.lastDate!)} (${result.periods} versement(s)).';
     }
     return Semantics(
       liveRegion: true,
@@ -680,7 +688,7 @@ class _PlanPreviewCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(text, style: context.text.bodyMedium?.copyWith(color: c.textPrimary)),
                   if (result.warnings.contains(SimulationWarning.lastInstallmentSmaller))
-                    Text('La dernière échéance est ajustée pour un total exact.', style: context.text.bodySmall),
+                    Text('Le dernier versement est ajusté pour tomber juste.', style: context.text.bodySmall),
                 ],
               ),
             ),

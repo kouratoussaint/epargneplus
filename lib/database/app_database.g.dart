@@ -1866,6 +1866,17 @@ class $LedgerEntriesTable extends LedgerEntries with TableInfo<$LedgerEntriesTab
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _effectiveTimeMeta = const VerificationMeta('effectiveTime');
+  @override
+  late final GeneratedColumn<String> effectiveTime = GeneratedColumn<String>(
+    'effective_time',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(minTextLength: 5, maxTextLength: 5),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('00:00'),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta('createdAt');
   @override
   late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
@@ -1912,6 +1923,7 @@ class $LedgerEntriesTable extends LedgerEntries with TableInfo<$LedgerEntriesTab
     type,
     amountMinor,
     effectiveDate,
+    effectiveTime,
     createdAt,
     note,
     reversesId,
@@ -1954,6 +1966,12 @@ class $LedgerEntriesTable extends LedgerEntries with TableInfo<$LedgerEntriesTab
     } else if (isInserting) {
       context.missing(_effectiveDateMeta);
     }
+    if (data.containsKey('effective_time')) {
+      context.handle(
+        _effectiveTimeMeta,
+        effectiveTime.isAcceptableOrUnknown(data['effective_time']!, _effectiveTimeMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(_createdAtMeta, createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
     } else if (isInserting) {
@@ -1987,6 +2005,7 @@ class $LedgerEntriesTable extends LedgerEntries with TableInfo<$LedgerEntriesTab
       type: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}type'])!,
       amountMinor: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}amount_minor'])!,
       effectiveDate: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}effective_date'])!,
+      effectiveTime: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}effective_time'])!,
       createdAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}created_at'])!,
       note: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}note']),
       reversesId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}reverses_id']),
@@ -2009,6 +2028,9 @@ class LedgerRow extends DataClass implements Insertable<LedgerRow> {
   final String type;
   final int amountMinor;
   final String effectiveDate;
+
+  /// Heure locale de l'opération « HH:MM » (schéma v2).
+  final String effectiveTime;
   final int createdAt;
   final String? note;
   final String? reversesId;
@@ -2019,6 +2041,7 @@ class LedgerRow extends DataClass implements Insertable<LedgerRow> {
     required this.type,
     required this.amountMinor,
     required this.effectiveDate,
+    required this.effectiveTime,
     required this.createdAt,
     this.note,
     this.reversesId,
@@ -2032,6 +2055,7 @@ class LedgerRow extends DataClass implements Insertable<LedgerRow> {
     map['type'] = Variable<String>(type);
     map['amount_minor'] = Variable<int>(amountMinor);
     map['effective_date'] = Variable<String>(effectiveDate);
+    map['effective_time'] = Variable<String>(effectiveTime);
     map['created_at'] = Variable<int>(createdAt);
     if (!nullToAbsent || note != null) {
       map['note'] = Variable<String>(note);
@@ -2050,6 +2074,7 @@ class LedgerRow extends DataClass implements Insertable<LedgerRow> {
       type: Value(type),
       amountMinor: Value(amountMinor),
       effectiveDate: Value(effectiveDate),
+      effectiveTime: Value(effectiveTime),
       createdAt: Value(createdAt),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
       reversesId: reversesId == null && nullToAbsent ? const Value.absent() : Value(reversesId),
@@ -2065,6 +2090,7 @@ class LedgerRow extends DataClass implements Insertable<LedgerRow> {
       type: serializer.fromJson<String>(json['type']),
       amountMinor: serializer.fromJson<int>(json['amountMinor']),
       effectiveDate: serializer.fromJson<String>(json['effectiveDate']),
+      effectiveTime: serializer.fromJson<String>(json['effectiveTime']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
       note: serializer.fromJson<String?>(json['note']),
       reversesId: serializer.fromJson<String?>(json['reversesId']),
@@ -2080,6 +2106,7 @@ class LedgerRow extends DataClass implements Insertable<LedgerRow> {
       'type': serializer.toJson<String>(type),
       'amountMinor': serializer.toJson<int>(amountMinor),
       'effectiveDate': serializer.toJson<String>(effectiveDate),
+      'effectiveTime': serializer.toJson<String>(effectiveTime),
       'createdAt': serializer.toJson<int>(createdAt),
       'note': serializer.toJson<String?>(note),
       'reversesId': serializer.toJson<String?>(reversesId),
@@ -2093,6 +2120,7 @@ class LedgerRow extends DataClass implements Insertable<LedgerRow> {
     String? type,
     int? amountMinor,
     String? effectiveDate,
+    String? effectiveTime,
     int? createdAt,
     Value<String?> note = const Value.absent(),
     Value<String?> reversesId = const Value.absent(),
@@ -2103,6 +2131,7 @@ class LedgerRow extends DataClass implements Insertable<LedgerRow> {
     type: type ?? this.type,
     amountMinor: amountMinor ?? this.amountMinor,
     effectiveDate: effectiveDate ?? this.effectiveDate,
+    effectiveTime: effectiveTime ?? this.effectiveTime,
     createdAt: createdAt ?? this.createdAt,
     note: note.present ? note.value : this.note,
     reversesId: reversesId.present ? reversesId.value : this.reversesId,
@@ -2115,6 +2144,7 @@ class LedgerRow extends DataClass implements Insertable<LedgerRow> {
       type: data.type.present ? data.type.value : this.type,
       amountMinor: data.amountMinor.present ? data.amountMinor.value : this.amountMinor,
       effectiveDate: data.effectiveDate.present ? data.effectiveDate.value : this.effectiveDate,
+      effectiveTime: data.effectiveTime.present ? data.effectiveTime.value : this.effectiveTime,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       note: data.note.present ? data.note.value : this.note,
       reversesId: data.reversesId.present ? data.reversesId.value : this.reversesId,
@@ -2130,6 +2160,7 @@ class LedgerRow extends DataClass implements Insertable<LedgerRow> {
           ..write('type: $type, ')
           ..write('amountMinor: $amountMinor, ')
           ..write('effectiveDate: $effectiveDate, ')
+          ..write('effectiveTime: $effectiveTime, ')
           ..write('createdAt: $createdAt, ')
           ..write('note: $note, ')
           ..write('reversesId: $reversesId, ')
@@ -2139,8 +2170,18 @@ class LedgerRow extends DataClass implements Insertable<LedgerRow> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, projectId, type, amountMinor, effectiveDate, createdAt, note, reversesId, idempotencyKey);
+  int get hashCode => Object.hash(
+    id,
+    projectId,
+    type,
+    amountMinor,
+    effectiveDate,
+    effectiveTime,
+    createdAt,
+    note,
+    reversesId,
+    idempotencyKey,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2150,6 +2191,7 @@ class LedgerRow extends DataClass implements Insertable<LedgerRow> {
           other.type == this.type &&
           other.amountMinor == this.amountMinor &&
           other.effectiveDate == this.effectiveDate &&
+          other.effectiveTime == this.effectiveTime &&
           other.createdAt == this.createdAt &&
           other.note == this.note &&
           other.reversesId == this.reversesId &&
@@ -2162,6 +2204,7 @@ class LedgerEntriesCompanion extends UpdateCompanion<LedgerRow> {
   final Value<String> type;
   final Value<int> amountMinor;
   final Value<String> effectiveDate;
+  final Value<String> effectiveTime;
   final Value<int> createdAt;
   final Value<String?> note;
   final Value<String?> reversesId;
@@ -2173,6 +2216,7 @@ class LedgerEntriesCompanion extends UpdateCompanion<LedgerRow> {
     this.type = const Value.absent(),
     this.amountMinor = const Value.absent(),
     this.effectiveDate = const Value.absent(),
+    this.effectiveTime = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.note = const Value.absent(),
     this.reversesId = const Value.absent(),
@@ -2185,6 +2229,7 @@ class LedgerEntriesCompanion extends UpdateCompanion<LedgerRow> {
     required String type,
     required int amountMinor,
     required String effectiveDate,
+    this.effectiveTime = const Value.absent(),
     required int createdAt,
     this.note = const Value.absent(),
     this.reversesId = const Value.absent(),
@@ -2203,6 +2248,7 @@ class LedgerEntriesCompanion extends UpdateCompanion<LedgerRow> {
     Expression<String>? type,
     Expression<int>? amountMinor,
     Expression<String>? effectiveDate,
+    Expression<String>? effectiveTime,
     Expression<int>? createdAt,
     Expression<String>? note,
     Expression<String>? reversesId,
@@ -2215,6 +2261,7 @@ class LedgerEntriesCompanion extends UpdateCompanion<LedgerRow> {
       if (type != null) 'type': type,
       if (amountMinor != null) 'amount_minor': amountMinor,
       if (effectiveDate != null) 'effective_date': effectiveDate,
+      if (effectiveTime != null) 'effective_time': effectiveTime,
       if (createdAt != null) 'created_at': createdAt,
       if (note != null) 'note': note,
       if (reversesId != null) 'reverses_id': reversesId,
@@ -2229,6 +2276,7 @@ class LedgerEntriesCompanion extends UpdateCompanion<LedgerRow> {
     Value<String>? type,
     Value<int>? amountMinor,
     Value<String>? effectiveDate,
+    Value<String>? effectiveTime,
     Value<int>? createdAt,
     Value<String?>? note,
     Value<String?>? reversesId,
@@ -2241,6 +2289,7 @@ class LedgerEntriesCompanion extends UpdateCompanion<LedgerRow> {
       type: type ?? this.type,
       amountMinor: amountMinor ?? this.amountMinor,
       effectiveDate: effectiveDate ?? this.effectiveDate,
+      effectiveTime: effectiveTime ?? this.effectiveTime,
       createdAt: createdAt ?? this.createdAt,
       note: note ?? this.note,
       reversesId: reversesId ?? this.reversesId,
@@ -2266,6 +2315,9 @@ class LedgerEntriesCompanion extends UpdateCompanion<LedgerRow> {
     }
     if (effectiveDate.present) {
       map['effective_date'] = Variable<String>(effectiveDate.value);
+    }
+    if (effectiveTime.present) {
+      map['effective_time'] = Variable<String>(effectiveTime.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
@@ -2293,6 +2345,7 @@ class LedgerEntriesCompanion extends UpdateCompanion<LedgerRow> {
           ..write('type: $type, ')
           ..write('amountMinor: $amountMinor, ')
           ..write('effectiveDate: $effectiveDate, ')
+          ..write('effectiveTime: $effectiveTime, ')
           ..write('createdAt: $createdAt, ')
           ..write('note: $note, ')
           ..write('reversesId: $reversesId, ')
@@ -4924,6 +4977,7 @@ typedef $$LedgerEntriesTableCreateCompanionBuilder = LedgerEntriesCompanion Func
   required String type,
   required int amountMinor,
   required String effectiveDate,
+  Value<String> effectiveTime,
   required int createdAt,
   Value<String?> note,
   Value<String?> reversesId,
@@ -4936,6 +4990,7 @@ typedef $$LedgerEntriesTableUpdateCompanionBuilder = LedgerEntriesCompanion Func
   Value<String> type,
   Value<int> amountMinor,
   Value<String> effectiveDate,
+  Value<String> effectiveTime,
   Value<int> createdAt,
   Value<String?> note,
   Value<String?> reversesId,
@@ -4988,6 +5043,9 @@ class $$LedgerEntriesTableFilterComposer extends Composer<_$AppDatabase, $Ledger
 
   ColumnFilters<String> get effectiveDate =>
       $composableBuilder(column: $table.effectiveDate, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get effectiveTime =>
+      $composableBuilder(column: $table.effectiveTime, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => ColumnFilters(column));
@@ -5053,6 +5111,9 @@ class $$LedgerEntriesTableOrderingComposer extends Composer<_$AppDatabase, $Ledg
   ColumnOrderings<String> get effectiveDate =>
       $composableBuilder(column: $table.effectiveDate, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get effectiveTime =>
+      $composableBuilder(column: $table.effectiveTime, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => ColumnOrderings(column));
 
@@ -5115,6 +5176,9 @@ class $$LedgerEntriesTableAnnotationComposer extends Composer<_$AppDatabase, $Le
 
   GeneratedColumn<String> get effectiveDate =>
       $composableBuilder(column: $table.effectiveDate, builder: (column) => column);
+
+  GeneratedColumn<String> get effectiveTime =>
+      $composableBuilder(column: $table.effectiveTime, builder: (column) => column);
 
   GeneratedColumn<int> get createdAt => $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -5190,6 +5254,7 @@ class $$LedgerEntriesTableTableManager
                 Value<String> type = const Value.absent(),
                 Value<int> amountMinor = const Value.absent(),
                 Value<String> effectiveDate = const Value.absent(),
+                Value<String> effectiveTime = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 Value<String?> reversesId = const Value.absent(),
@@ -5201,6 +5266,7 @@ class $$LedgerEntriesTableTableManager
                 type: type,
                 amountMinor: amountMinor,
                 effectiveDate: effectiveDate,
+                effectiveTime: effectiveTime,
                 createdAt: createdAt,
                 note: note,
                 reversesId: reversesId,
@@ -5214,6 +5280,7 @@ class $$LedgerEntriesTableTableManager
                 required String type,
                 required int amountMinor,
                 required String effectiveDate,
+                Value<String> effectiveTime = const Value.absent(),
                 required int createdAt,
                 Value<String?> note = const Value.absent(),
                 Value<String?> reversesId = const Value.absent(),
@@ -5225,6 +5292,7 @@ class $$LedgerEntriesTableTableManager
                 type: type,
                 amountMinor: amountMinor,
                 effectiveDate: effectiveDate,
+                effectiveTime: effectiveTime,
                 createdAt: createdAt,
                 note: note,
                 reversesId: reversesId,

@@ -397,6 +397,106 @@ void main() {
     await dir.delete(recursive: true);
   });
 
+  test('heure des opérations : saisie, valeur par défaut, refus du futur, annulation', () async {
+    final id = await create();
+    clock.set(DateTime(2027, 2, 1, 14, 5));
+    // Sans heure fournie, une opération du jour prend l'heure actuelle.
+    final a = await repo.addEntry(
+      projectId: id,
+      type: LedgerType.deposit,
+      amount: 10000,
+      date: d('2027-02-01'),
+      idempotencyKey: 'h1',
+    );
+    final b = await repo.addEntry(
+      projectId: id,
+      type: LedgerType.deposit,
+      amount: 2000,
+      date: d('2027-02-01'),
+      minute: 9 * 60 + 30,
+      idempotencyKey: 'h2',
+    );
+    await expectLater(
+      repo.addEntry(
+        projectId: id,
+        type: LedgerType.deposit,
+        amount: 1,
+        date: d('2027-02-01'),
+        minute: 14 * 60 + 6,
+        idempotencyKey: 'h3',
+      ),
+      throwsA(isA<LedgerError>().having((e) => e.code, 'c', LedgerErrorCode.futureDate)),
+    );
+    var s = await repo.load(id);
+    final byId = {for (final e in s!.ledger.entries) e.id: e};
+    expect(byId[a.entryId]!.effectiveMinute, 14 * 60 + 5);
+    expect(byId[b.entryId]!.effectiveMinute, 9 * 60 + 30);
+    expect(byId[b.entryId]!.when, '01/02/2027 à 09:30');
+    // Ordre chronologique : 09:30 avant 14:05.
+    expect([for (final e in s.ledger.chronological) e.id], [b.entryId, a.entryId]);
+    final rows = await db.select(db.ledgerEntries).get();
+    expect(rows.map((r) => r.effectiveTime).toSet(), {'14:05', '09:30'});
+
+    // L'annulation reprend la date et l'heure de l'opération annulée.
+    clock.set(DateTime(2027, 2, 3, 8));
+    await repo.reverseEntry(projectId: id, entryId: b.entryId, idempotencyKey: 'h4');
+    s = await repo.load(id);
+    final rev = s!.ledger.entries.singleWhere((e) => e.type == LedgerType.reversal);
+    expect(rev.effectiveDate, d('2027-02-01'));
+    expect(rev.effectiveMinute, 9 * 60 + 30);
+    expect(s.net, 10000);
+  });
+
+  test('migration v1 → v2 : heure ajoutée sans perte, retrouvée pour les saisies du jour', () async {
+    final dir = await Directory.systemTemp.createTemp('epargne_mig');
+    final file = File('${dir.path}/epargne.sqlite');
+    var fdb = AppDatabase(NativeDatabase(file));
+    var frepo = ProjectRepository(fdb, clock);
+    final id = frepo.newId();
+    await frepo.createProject(
+      ProjectDraft(
+        id: id,
+        name: 'Voyage',
+        category: ProjectCategory.travel,
+        currency: Currency.xof,
+        target: 300000,
+        initial: 0,
+        initialDate: d('2027-01-01'),
+      ),
+      plan: monthlyPlan(target: 300000),
+    );
+    clock.set(DateTime(2027, 2, 1, 16, 45));
+    final sameDay = await frepo.addEntry(
+      projectId: id,
+      type: LedgerType.deposit,
+      amount: 25000,
+      date: d('2027-02-01'),
+      idempotencyKey: 'm1',
+    );
+    final backdated = await frepo.addEntry(
+      projectId: id,
+      type: LedgerType.deposit,
+      amount: 5000,
+      date: d('2027-01-15'),
+      idempotencyKey: 'm2',
+    );
+    // Retour à une base au schéma 1 (sans colonne d'heure).
+    await fdb.customStatement('ALTER TABLE ledger_entries DROP COLUMN effective_time');
+    await fdb.customStatement('PRAGMA user_version = 1');
+    await fdb.close();
+
+    fdb = AppDatabase(NativeDatabase(file));
+    frepo = ProjectRepository(fdb, clock);
+    final s = await frepo.load(id);
+    expect(s!.net, 30000);
+    final byId = {for (final e in s.ledger.entries) e.id: e};
+    expect(byId[sameDay.entryId]!.effectiveMinute, 16 * 60 + 45, reason: 'heure de saisie le jour même');
+    expect(byId[backdated.entryId]!.effectiveMinute, 0, reason: 'saisie rétrodatée : heure inconnue');
+    expect(await fdb.integrityProblems(), isEmpty);
+    await fdb.close();
+    await dir.delete(recursive: true);
+  });
+
   test('flux de surveillance : émet après chaque commit', () async {
     final stream = repo.watchAll();
     final events = <int>[];

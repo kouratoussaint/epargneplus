@@ -181,6 +181,40 @@ void main() {
     expect(s.ledger.entries, isEmpty);
   });
 
+  testWidgets('Versement daté avec heure : JJ/MM/AAAA à HH:MM, sélecteur 24 h, affichage dans le projet', (
+    tester,
+  ) async {
+    late String id;
+    final h = await pumpApp(tester, size: const Size(412, 1400), seed: (h) async => id = await h.addProject('Maison'));
+    h.container.read(routerProvider).push('/projects/$id/deposit');
+    await settle(tester);
+    // Date et heure proposées par défaut : maintenant (15/03/2027 10:00).
+    expect(find.text('15/03/2027'), findsOneWidget);
+    expect(find.text('10:00'), findsOneWidget);
+    await tester.tap(find.text('10:00'));
+    await settle(tester);
+    expect(find.text('Heure de l’opération'), findsOneWidget);
+    await tester.tap(find.text('Valider'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField).first, '1000');
+    await settle(tester);
+    expect(find.textContaining('le 15/03/2027 à 10:00'), findsWidgets);
+    await tester.tap(find.text('Enregistrer le versement'));
+    await settle(tester);
+    expect(find.textContaining('le 15/03/2027 à 10:00'), findsWidgets);
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Enregistrer')));
+    await settle(tester, rounds: 10);
+    final s = (await tester.runAsync(() => h.repo.loadAll()))!.single;
+    expect(s.ledger.entries.single.effectiveMinute, 10 * 60);
+    // Retour à l'origine (Accueil), puis l'opération apparaît datée et heurée dans le projet.
+    expect(find.byType(HomeScreen), findsOneWidget);
+    await tester.tap(find.text('Maison').first);
+    await settle(tester);
+    await tester.scrollUntilVisible(find.byType(TransactionRow), 300, scrollable: find.byType(Scrollable).first);
+    await settle(tester);
+    expect(find.textContaining('15/03/2027 à 10:00'), findsWidgets);
+  });
+
   testWidgets('T29 — réduction des animations système : transitions et animations neutralisées', (tester) async {
     await pumpApp(tester, disableAnimations: true, seed: seedHomeExample, size: const Size(412, 1500));
     final ctx = tester.element(find.byType(HomeScreen));

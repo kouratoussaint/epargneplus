@@ -314,12 +314,12 @@ class _BottomCards extends StatelessWidget {
           ),
           const SizedBox(height: Space.xs),
           if (next == null)
-            Text('Aucune échéance à venir.', style: context.text.bodyMedium)
+            Text('Aucun versement prévu à venir.', style: context.text.bodyMedium)
           else ...[
             AmountText(next.$2.remainder, next.$1.currency, hidden: hidden, style: amountStyle(context, size: 22)),
             const SizedBox(height: 4),
             Text(
-              'Le ${DateFormatFr.short(next.$2.installment.dueDate)} · ${next.$1.project.name}',
+              'Le ${DateFormatFr.dmy(next.$2.installment.dueDate)} · ${next.$1.project.name}',
               style: context.text.bodySmall,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,

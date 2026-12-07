@@ -73,6 +73,9 @@ class LedgerEntries extends Table {
   TextColumn get type => text()();
   IntColumn get amountMinor => integer().check(amountMinor.isBiggerThanValue(0))();
   TextColumn get effectiveDate => text()();
+
+  /// Heure locale de l'opération « HH:MM » (schéma v2).
+  TextColumn get effectiveTime => text().withLength(min: 5, max: 5).withDefault(const Constant('00:00'))();
   IntColumn get createdAt => integer()();
   TextColumn get note => text().withLength(max: 500).nullable()();
   TextColumn get reversesId =>

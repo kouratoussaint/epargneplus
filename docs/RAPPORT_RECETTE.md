@@ -1,4 +1,4 @@
-# Rapport de recette — Épargne+ 1.0.0 (1)
+# Rapport de recette — Épargne+ 1.0.1 (2)
 
 Date : 7 décembre 2026. Rapport factuel : seuls les résultats réellement obtenus sont indiqués.
 
@@ -15,7 +15,7 @@ Date : 7 décembre 2026. Rapport factuel : seuls les résultats réellement obte
 |---|---|
 | `dart format --set-exit-if-changed lib test` | OK |
 | `flutter analyze` | **0 problème** |
-| `flutter test` (local et CI GitHub) | **102 tests, 102 réussis, 0 échec** (moteur 43, base 14, services 13, widgets 24, rendus de référence 8) |
+| `flutter test` (local) | **133 tests, 133 réussis, 0 échec** (moteur 46, base 16, services 14, widgets 49 dont 35 parcours de retour, rendus de référence 8) |
 | `flutter build apk --debug` | OK (`com.fasosoft.epargneplus`, minSdk 24, targetSdk 36, compileSdk 37) |
 | `flutter build apk --release` | OK — universel ~78 Mo (3 ABI) et APK par ABI ; **signé avec la clé de debug** (aucune clé de publication fournie) |
 | Permissions release (`aapt dump permissions`) | RECEIVE_BOOT_COMPLETED, POST_NOTIFICATIONS, USE_BIOMETRIC, USE_FINGERPRINT (via local_auth), VIBRATE. **Aucune INTERNET**, aucune alarme exacte |
@@ -70,13 +70,21 @@ Défauts trouvés et corrigés pendant la recette automatisée : blocage du spla
 | T39 | ✅ | thème sombre, logo sur cartouche non recoloré, contrastes calculés (texte ≥ 7:1 dans les deux thèmes, bouton ≥ 6,4:1) |
 | T40 | ✅ | CI GitHub `kouratoussaint/epargneplus`, exécution 47725731384 : format, analyse, 102 tests, APK debug publié en artefact (8 min 32 s) |
 
+## Itération 1.0.1 — retours du porteur (7 décembre 2026)
+| Retour | Cause / changement | Vérification |
+|---|---|---|
+| Retour depuis Versement → Accueil au lieu du projet | Transition prédictive Flutter : l'écran du dessus de chaque onglet (navigateurs imbriqués) s'abonnait au geste, un seul geste dépilait plusieurs écrans. Transition « fade forwards » (décision U8) ; étape 2 du nouveau projet → étape 1 ; formulaires protégés inchangés | `navigation_paths_test.dart` : 14 parcours × 2 modes (bouton, geste prédictif simulé `startBackGesture`/`commitBackGesture`) + tests existants : 35 réussis |
+| Dates en JJ/MM/AAAA | Formateur unique ; formats longs supprimés ; CSV/PDF alignés (M14) | Tests de format, CSV `01/02/2027;18:42;`, rendus régénérés |
+| Opérations datées avec heure | Colonne `effective_time` (schéma v2, migration), champ Heure 24 h, contrôle du solde à la minute, heure future refusée (M13) | Tests moteur (ordre intra-journée, heure future, annulation), base (saisie, défaut, migration v1 → v2 réelle sur fichier), sauvegarde v1, parcours Versement complet |
+| Libellés de dates confus | Nouveau vocabulaire + ligne d'explication sous chaque date (M15) | Rendus 06c, 07, 11, 11b, 13 relus |
+
 ## Suivi CI
 Avertissements GitHub non bloquants : actions en Node 20 dépréciées, `actions/setup-java@v4` à migrer vers v5. Épingler les actions par SHA et protéger `main` (revue + CI requise).
 
 ## À faire sur appareil (bloquant avant publication)
 1. Installer l'APK sur Android 7 (API 24), Android 13/14+, dernière version ; un entrée de gamme et un grand écran.
 2. Mode avion dès l'installation : création, versement, simulation, export, sauvegarde.
-3. Retour : navigation à 3 boutons et gestuelle, geste prédictif annulé/validé, clavier ouvert.
+3. Retour : navigation à 3 boutons et gestuelle, geste prédictif annulé/validé, clavier ouvert — en particulier Projet → Versement → retour = Projet (correctif 1.0.1, vérifié en test uniquement).
 4. Rappels : refus/acceptation de la permission, redémarrage, changement d'heure/fuseau, économie de batterie, contenu sur écran verrouillé.
 5. Sons : volume, mode silencieux, Ne pas déranger ; vibrations.
 6. Verrou : biométrie, inactivité, aperçu des tâches masqué.

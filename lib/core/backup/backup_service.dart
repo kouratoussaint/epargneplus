@@ -45,8 +45,23 @@ class BackupService {
     };
   }
 
+  /// Met une charge utile d'un schéma antérieur au format courant (sans perte).
+  static Map<String, dynamic> upgradePayload(Map<String, dynamic> payload) {
+    final schema = payload['schemaVersion'];
+    if (schema is int && schema < 2) {
+      final tables = Map<String, dynamic>.from(payload['tables'] as Map);
+      tables['ledger_entries'] = [
+        for (final r in (tables['ledger_entries'] as List))
+          {...(r as Map<String, dynamic>), 'effectiveTime': r['effectiveTime'] ?? '00:00'},
+      ];
+      return {...payload, 'schemaVersion': 2, 'tables': tables};
+    }
+    return payload;
+  }
+
   /// Valide schéma, clés étrangères et cohérence du registre ; retourne un aperçu.
   BackupPreview validate(Map<String, dynamic> payload, {String? createdAt}) {
+    payload = upgradePayload(payload);
     try {
       final schema = payload['schemaVersion'];
       if (schema is! int || schema > AppDatabase.currentSchemaVersion || schema < 1) {
@@ -114,19 +129,22 @@ class BackupService {
               throw const BackupIntegrityError('Annulation incohérente.');
             }
           }
+          final minute = DateFormatFr.parseTime(r.effectiveTime);
+          if (minute == null) throw const BackupIntegrityError('Heure d’opération invalide.');
           entries.add(
             LedgerEntry(
               id: r.id,
               type: type,
               amount: r.amountMinor,
               effectiveDate: CivilDate.parse(r.effectiveDate),
+              effectiveMinute: minute,
               createdAt: DateTime.fromMillisecondsSinceEpoch(r.createdAt, isUtc: true),
               reversesId: r.reversesId,
             ),
           );
         }
         final l = Ledger(initial: p.initialMinor, initialDate: CivilDate.parse(p.initialDate), entries: entries);
-        for (final pt in l.endOfDayBalances()) {
+        for (final pt in l.timeline()) {
           if (pt.balance < 0) throw const BackupIntegrityError('Solde négatif dans l’historique importé.');
         }
       }
@@ -156,6 +174,7 @@ class BackupService {
 
   /// Remplacement transactionnel ; tout ou rien.
   Future<void> restore(Map<String, dynamic> payload) async {
+    payload = upgradePayload(payload);
     validate(payload);
     final t = payload['tables'] as Map<String, dynamic>;
     await db.transaction(() async {

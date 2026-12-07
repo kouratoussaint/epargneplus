@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.0.1] — 2026-12-07 (non publié)
+### Corrigé
+- Retour Android : un retour depuis Versement/Retrait, Réajuster, Modifier, Simuler ou Nouveau projet revient
+  désormais à l'écran d'origine (ex. le projet) et non à l'accueil, avec le bouton comme avec le geste prédictif.
+  L'étape 2 de « Nouveau projet » revient à l'étape 1.
+### Modifié
+- Dates au format JJ/MM/AAAA dans toute l'application, les notifications et les exports PDF/CSV.
+- Chaque opération est datée **avec heure** (champ Heure, 24 h) ; historique classé à la minute ; annulations
+  affichées avec leur heure de saisie. Base en schéma v2 (migration automatique sans perte) ; anciennes sauvegardes acceptées.
+- Libellés de dates clarifiés : « Je commence à épargner le », « 1er versement prévu le », « Je veux atteindre mon
+  objectif le », « Fin prévue », « Calendrier des versements », avec une ligne d'explication sous chaque date.
+
 ## [1.0.0] — 2026-12-07 (non publié)
 ### Ajouté
 - Moteur de calcul pur : calendrier civil (ancrage mensuel, bornes), simulateurs montant / durée / capital sans rendement,

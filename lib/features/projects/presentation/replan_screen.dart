@@ -77,7 +77,7 @@ class _ReplanScreenState extends ConsumerState<ReplanScreen> {
     } on WindowTooShortError {
       return (
         null,
-        'La date cible est passée ou trop proche : choisissez « Personnaliser » avec une nouvelle date ou un montant.',
+        'La date objectif est passée ou trop proche : choisissez « Personnaliser » avec une nouvelle date ou un montant.',
       );
     } on EngineError catch (e) {
       return (null, e.message);
@@ -90,9 +90,9 @@ class _ReplanScreenState extends ConsumerState<ReplanScreen> {
       context,
       title: 'Appliquer ce nouveau plan ?',
       message: p.reached
-          ? 'Votre épargne couvre l’objectif : aucune échéance future ne sera prévue.'
+          ? 'Votre épargne couvre l’objectif : aucun versement ne sera plus prévu.'
           : 'Nouveau plan : ${MoneyFormat.format(p.newAmount, cur)} ${p.result.input.frequency.perPeriod}, '
-                '${p.result.periods} échéance(s), fin le ${DateFormatFr.long(p.newEnd!)}.\n'
+                '${p.result.periods} versement(s) prévu(s), fin le ${DateFormatFr.dmy(p.newEnd!)}.\n'
                 'L’historique et les versions précédentes sont conservés ; les rappels seront reprogrammés.',
       confirm: 'Appliquer',
     );
@@ -149,7 +149,7 @@ class _ReplanScreenState extends ConsumerState<ReplanScreen> {
                         ),
                         if (hasPlan)
                           Text(
-                            'Plan actuel : ${MoneyFormat.format(s.plan!.amount, cur)} ${s.plan!.frequency.perPeriod}, fin ${DateFormatFr.short(s.plannedEnd!)}',
+                            'Plan actuel : ${MoneyFormat.format(s.plan!.amount, cur)} ${s.plan!.frequency.perPeriod}, fin ${DateFormatFr.dmy(s.plannedEnd!)}',
                             style: context.text.bodySmall,
                           ),
                       ],
@@ -178,7 +178,7 @@ class _ReplanScreenState extends ConsumerState<ReplanScreen> {
                                 title: Text(pol.label, style: context.text.titleSmall),
                                 subtitle: Text(switch (pol) {
                                   ReplanPolicy.keepDate =>
-                                    'Même date de fin, montant recalculé sur les échéances futures.',
+                                    'Même date de fin, montant recalculé sur les versements restants.',
                                   ReplanPolicy.keepAmount => 'Même montant par période, durée et date recalculées.',
                                   ReplanPolicy.custom => 'Choisissez la fréquence et un montant ou une nouvelle date.',
                                 }, style: context.text.bodySmall),
@@ -219,13 +219,13 @@ class _ReplanScreenState extends ConsumerState<ReplanScreen> {
                       )
                     else
                       FieldRow(
-                        label: 'Nouvelle date cible',
+                        label: 'Nouvelle date objectif',
                         icon: Icons.calendar_month_outlined,
                         child: DateField(
                           value: _customDate,
                           first: today.addDays(1),
                           last: today.addDays(365 * 30),
-                          semanticLabel: 'Nouvelle date cible',
+                          semanticLabel: 'Nouvelle date objectif',
                           onChanged: (d) => setState(() => _customDate = d),
                         ),
                       ),
@@ -280,7 +280,7 @@ class _Comparison extends StatelessWidget {
     if (p.reached) {
       return const InlineMessage(
         tone: ChipTone.success,
-        text: 'Objectif atteint ! Aucune échéance future n’est nécessaire.',
+        text: 'Objectif atteint ! Aucun versement supplémentaire n’est nécessaire.',
       );
     }
     String diff(int d) => d == 0 ? 'identique' : MoneyFormat.format(d, currency, signed: true);
@@ -320,7 +320,7 @@ class _Comparison extends StatelessWidget {
                 col(
                   'Ancien plan',
                   '${MoneyFormat.format(p.oldAmount, currency)} ${p.result.input.frequency.perPeriod}',
-                  p.oldEnd == null ? '—' : 'Fin ${DateFormatFr.short(p.oldEnd!)}',
+                  p.oldEnd == null ? '—' : 'Fin ${DateFormatFr.dmy(p.oldEnd!)}',
                   '',
                 ),
                 const SizedBox(width: Space.xs),
@@ -328,8 +328,8 @@ class _Comparison extends StatelessWidget {
               col(
                 'Nouveau plan',
                 '${MoneyFormat.format(p.newAmount, currency)} ${p.result.input.frequency.perPeriod}',
-                'Fin ${DateFormatFr.short(p.newEnd!)}',
-                '${p.result.periods} échéance(s)',
+                'Fin ${DateFormatFr.dmy(p.newEnd!)}',
+                '${p.result.periods} versement(s) prévu(s)',
                 highlight: true,
               ),
             ],
