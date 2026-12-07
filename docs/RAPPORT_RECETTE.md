@@ -15,7 +15,7 @@ Date : 7 décembre 2026. Rapport factuel : seuls les résultats réellement obte
 |---|---|
 | `dart format --set-exit-if-changed lib test` | OK |
 | `flutter analyze` | **0 problème** |
-| `flutter test` | **102 tests, 102 réussis, 0 échec** (moteur 43, base 14, services 13, widgets 24, rendus de référence 8) |
+| `flutter test` (local et CI GitHub) | **102 tests, 102 réussis, 0 échec** (moteur 43, base 14, services 13, widgets 24, rendus de référence 8) |
 | `flutter build apk --debug` | OK (`com.fasosoft.epargneplus`, minSdk 24, targetSdk 36, compileSdk 37) |
 | `flutter build apk --release` | OK — universel ~78 Mo (3 ABI) et APK par ABI ; **signé avec la clé de debug** (aucune clé de publication fournie) |
 | Permissions release (`aapt dump permissions`) | RECEIVE_BOOT_COMPLETED, POST_NOTIFICATIONS, USE_BIOMETRIC, USE_FINGERPRINT (via local_auth), VIBRATE. **Aucune INTERNET**, aucune alarme exacte |
@@ -68,7 +68,10 @@ Défauts trouvés et corrigés pendant la recette automatisée : blocage du spla
 | T37 | 🟡 | libellés sémantiques, texte ×2 sans débordement ; ⏳ parcours TalkBack réel |
 | T38 | ✅ / ⏳ | 320 dp, 15 écrans, montants de 999 999 999 999 ; ⏳ clavier affiché sur appareil |
 | T39 | ✅ | thème sombre, logo sur cartouche non recoloré, contrastes calculés (texte ≥ 7:1 dans les deux thèmes, bouton ≥ 6,4:1) |
-| T40 | 🟡 | chaîne équivalente à la CI exécutée localement (format, analyse, tests, APK) ; workflow GitHub fourni mais non exécuté (dépôt non créé) |
+| T40 | ✅ | CI GitHub `kouratoussaint/epargneplus`, exécution 47725731384 : format, analyse, 102 tests, APK debug publié en artefact (8 min 32 s) |
+
+## Suivi CI
+Avertissements GitHub non bloquants : actions en Node 20 dépréciées, `actions/setup-java@v4` à migrer vers v5. Épingler les actions par SHA et protéger `main` (revue + CI requise).
 
 ## À faire sur appareil (bloquant avant publication)
 1. Installer l'APK sur Android 7 (API 24), Android 13/14+, dernière version ; un entrée de gamme et un grand écran.
