@@ -91,7 +91,7 @@ Défauts trouvés et corrigés pendant la recette automatisée : blocage du spla
 | **Non vérifié** : installation réelle d'une mise à jour sur téléphone (pas d'émulateur) | à observer au passage 1.1.0 → 1.1.1 |
 
 ## Suivi CI
-Avertissements GitHub non bloquants : actions en Node 20 dépréciées, `actions/setup-java@v4` à migrer vers v5. Épingler les actions par SHA et protéger `main` (revue + CI requise).
+Chaîne GitHub (7/12/2026) : actions épinglées par SHA complet et passées sur Node 24 (checkout v7.0.1, setup-java v6.3.0, upload-artifact v7.0.2, flutter-action v2.23.0 qui utilise cache v5) ; avertissements Node 20 et setup-java v4 levés ; `main` protégée (PR + CI `build`) ; Dependabot propose chaque mois les mises à jour des actions.
 
 ## À faire sur appareil (bloquant avant publication)
 1. Installer l'APK sur Android 7 (API 24), Android 13/14+, dernière version ; un entrée de gamme et un grand écran.
