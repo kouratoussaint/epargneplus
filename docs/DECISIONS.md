@@ -72,6 +72,15 @@ Légende : 🔒 confidentialité · 💶 coûts · 📦 publication — à valid
 | R4 | Revenus : saisis volontairement, jamais considérés comme garantis (mention dans l'aperçu et les hypothèses) ; tous nuls = refus explicite. |
 | R5 | Schéma v4 : colonne `rhythm` (JSON) dans `plan_versions` ; absence = régulier, donc les plans existants ne changent pas. |
 
+## Lot P1 — rapports étendus
+| # | Décision |
+|---|---|
+| E1 | Périodes calendaires : mois, trimestre, année ; aucune donnée nouvelle n'est stockée, tout est recalculé à partir du journal et des versions de plan. |
+| E2 | Prévu d'une période = échéances dont la date tombe dans la période, chacune lue dans la version du plan en vigueur à cette date (une échéance postérieure au réajustement suivant est ignorée). Le passé n'est donc pas réécrit. |
+| E3 | Réalisé = épargne nette déclarée (versements − retraits, annulations classées selon l'opération annulée) ; l'épargne initiale d'un projet commencé dans la période est montrée à part et n'entre pas dans le taux de réalisation. |
+| E4 | Totaux dans la devise d'affichage ; projets dans une autre devise exclus et signalés. Projets commencés après la période exclus. |
+| E5 | Export PDF : même règle que les autres exports 🔒 (confirmation, partage manuel, fichier temporaire supprimé, aucun envoi automatique). |
+
 ## Mise à jour intégrée 🔒 📦
 | # | Décision |
 |---|---|

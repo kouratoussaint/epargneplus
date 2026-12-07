@@ -246,6 +246,30 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                       forecast: forecast,
                       animate: motion.animate,
                     ),
+                    const SizedBox(height: Space.sm),
+                    SectionCard(
+                      onTap: () => context.push('/reports'),
+                      padding: const EdgeInsets.fromLTRB(Space.md, Space.sm, Space.sm, Space.sm),
+                      child: Row(
+                        children: [
+                          Icon(Icons.assessment_outlined, color: context.colors.primary),
+                          const SizedBox(width: Space.sm),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Rapports détaillés', style: context.text.titleSmall),
+                                Text(
+                                  'Bilan du mois, du trimestre ou de l’année : prévu et réalisé, par projet.',
+                                  style: context.text.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(Icons.chevron_right_rounded),
+                        ],
+                      ),
+                    ),
                     const SectionTitle('Répartition par projet'),
                     SectionCard(
                       child: Column(

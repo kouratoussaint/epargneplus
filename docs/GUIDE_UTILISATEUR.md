@@ -51,6 +51,11 @@ précédentes restent consultables.
 Onglet **Suivi** : courbe du réel déclaré et de la prévision (pointillés), répartition par projet, prochains
 versements prévus, historique filtrable, calendrier, exports CSV/PDF (attention : un export peut contenir des données personnelles).
 
+**Rapports détaillés** (dans Suivi) : choisissez Mois, Trimestre ou Année, puis passez d'une période à l'autre avec
+les flèches. Vous voyez votre épargne au début et à la fin, vos versements et retraits, ce qui était prévu et la part
+réalisée, mois par mois (trimestre, année) et projet par projet. Le bouton PDF en haut exporte ce rapport.
+Le prévu d'un mois passé reste celui du plan de l'époque, même si vous avez réajusté depuis.
+
 ## Rappels
 Activables par projet. Discrets par défaut (sans montant, contenu masqué sur l'écran verrouillé). Ils peuvent arriver
 avec un peu de retard selon les économies de batterie d'Android. La liste des rappels est dans la cloche.

@@ -351,4 +351,17 @@ void main() {
     await shot(tester, '19b_rythme_progressif');
     semantics.dispose();
   });
+
+  testWidgets('23 rapports étendus', (tester) async {
+    final h = await boot(tester, size: const Size(412, 1500));
+    final r = h.container.read(routerProvider);
+    r.go('/tracking');
+    await settle(tester);
+    r.push('/reports');
+    await shot(tester, '23_rapport_mois');
+    await tester.tap(find.text('Trimestre'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Période précédente'));
+    await shot(tester, '23b_rapport_trimestre');
+  });
 }
