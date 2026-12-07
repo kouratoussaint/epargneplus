@@ -25,7 +25,14 @@ TAG="v$NAME"
 NOTES="release-notes/$NAME.md"
 [ -f "$NOTES" ] || { echo "Notes absentes : $NOTES" >&2; exit 1; }
 EXPECTED=$(tr -d ' \n:' < android/release-cert.sha256 | tr 'A-F' 'a-f')
-BT=$(ls -d "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/opt/android-sdk}}"/build-tools/* | sort -V | tail -1)
+# build-tools stables uniquement (pas de préversion), contenant apksigner et aapt.
+SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/opt/android-sdk}}"
+BT=""
+for d in $(ls -d "$SDK"/build-tools/* | grep -E '/[0-9]+\.[0-9]+\.[0-9]+$' | sort -V -r); do
+  if [ -x "$d/apksigner" ] && [ -x "$d/aapt" ]; then BT="$d"; break; fi
+done
+[ -n "$BT" ] || { echo "build-tools Android introuvables dans $SDK" >&2; exit 1; }
+echo "build-tools : $BT"
 
 MODE="${1:-}"
 DIST=build/release-dist
@@ -59,8 +66,15 @@ for abi in arm64-v8a armeabi-v7a x86_64 universal; do
 done
 
 for f in "$DIST"/*.apk; do
-  got=$("$BT/apksigner" verify --print-certs "$f" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
-  [ "$got" = "$EXPECTED" ] || { echo "Signature inattendue pour $f : $got" >&2; exit 1; }
+  # Validité de la signature : code de retour d'apksigner ; signataire : lu dans le bloc de signature
+  # (indépendant du format de sortie d'apksigner, qui varie selon les versions).
+  if ! "$BT/apksigner" verify "$f" > /dev/null; then echo "Signature invalide : $f" >&2; exit 1; fi
+  got=$(python3 tool/apk_cert_sha256.py "$f")
+  if [ "$got" != "$EXPECTED" ]; then
+    echo "Signataire inattendu pour $f : $got (attendu $EXPECTED)" >&2
+    "$BT/apksigner" verify --print-certs "$f" >&2 || true
+    exit 1
+  fi
   vc=$("$BT/aapt" dump badging "$f" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")
   [ "$vc" = "$CODE" ] || { echo "versionCode $vc au lieu de $CODE pour $f" >&2; exit 1; }
   perms=$("$BT/aapt" dump permissions "$f")

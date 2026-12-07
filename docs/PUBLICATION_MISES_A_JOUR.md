@@ -43,6 +43,12 @@ Concerne la variante **github** (APK diffusé hors Google Play). La variante **p
    tool/publish_release.sh            # --dry-run pour construire et vérifier sans publier
    ```
 
+5. **Relancer une publication** (échec, Release incomplète) : Actions › Publication › Run workflow, branche `main`,
+   tag `vX.Y.Z`. Le workflow complète la Release existante avec le code de la branche choisie.
+
+Contrôle du signataire : `tool/apk_cert_sha256.py` lit le certificat dans le bloc de signature APK v2/v3 (indépendant
+du format de sortie d'apksigner, qui varie selon les build-tools) ; `apksigner verify` valide la signature.
+
 ## Secrets GitHub (une fois)
 Dépôt > Settings > Secrets and variables > Actions > New repository secret :
 
