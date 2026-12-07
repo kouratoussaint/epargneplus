@@ -165,7 +165,10 @@ class Ledger {
         );
       }
       if (e.effectiveDate < initialDate) {
-        throw const LedgerError(LedgerErrorCode.beforeProjectStart, 'La date précède le début du projet.');
+        throw LedgerError(
+          LedgerErrorCode.beforeProjectStart,
+          'Le projet commence le ${DateFormatFr.dmy(initialDate)} : la date de l’opération ne peut pas être antérieure.',
+        );
       }
     } else {
       final orig = _byId[e.reversesId];

@@ -130,7 +130,11 @@ void main() {
       );
       expect(
         () => l.validateNew(dep(10, '2026-12-31'), today: today),
-        throwsA(isA<LedgerError>().having((e) => e.code, 'c', LedgerErrorCode.beforeProjectStart)),
+        throwsA(
+          isA<LedgerError>()
+              .having((e) => e.code, 'c', LedgerErrorCode.beforeProjectStart)
+              .having((e) => e.message, 'm', contains('Le projet commence le')),
+        ),
       );
     });
 

@@ -181,6 +181,39 @@ void main() {
     expect(s.ledger.entries, isEmpty);
   });
 
+  testWidgets('Début dans le futur : date future acceptée, projet en attente, aucune opération avant le début', (
+    tester,
+  ) async {
+    late String id;
+    final h = await pumpApp(
+      tester,
+      size: const Size(412, 1400),
+      seed: (h) async => id = await h.addProject('Rentrée', start: CivilDate(2027, 4, 4)),
+    );
+    // Formulaire : la date de début peut être choisie jusqu'à 10 ans dans le futur.
+    h.container.read(routerProvider).push('/projects/new');
+    await settle(tester);
+    final startField = tester.widget<DateField>(
+      find.byWidgetPredicate((w) => w is DateField && w.semanticLabel == 'Début de l’épargne'),
+    );
+    expect(startField.last, CivilDate(2027, 3, 15).addDays(3650));
+    await systemBack(tester);
+
+    // Détail : message, boutons d'opération désactivés, graphique sans erreur.
+    h.container.read(routerProvider).push('/projects/$id');
+    await settle(tester);
+    expect(find.textContaining('Ce projet commence le 04/04/2027'), findsOneWidget);
+    expect(tester.widget<AppButton>(find.widgetWithText(AppButton, 'Versement')).onPressed, isNull);
+    expect(tester.takeException(), isNull);
+
+    // Accès direct à l'écran de versement : explication, enregistrement impossible.
+    h.container.read(routerProvider).push('/projects/$id/deposit');
+    await settle(tester);
+    expect(find.textContaining('vous pourrez déclarer des opérations à partir de cette date'), findsOneWidget);
+    expect(tester.widget<AppButton>(find.widgetWithText(AppButton, 'Enregistrer le versement')).onPressed, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Versement daté avec heure : JJ/MM/AAAA à HH:MM, sélecteur 24 h, affichage dans le projet', (
     tester,
   ) async {
