@@ -87,9 +87,8 @@ l'application est refusée explicitement.
 
 ## Limites connues (MVP)
 
-- La base SQLite locale **n'est pas chiffrée au repos** (sandbox Android, exclue des sauvegardes système ; le verrou
-  protège l'interface). Les sauvegardes exportées, elles, sont chiffrées. SQLCipher / SQLite3MultipleCiphers est
-  disponible via le hook `sqlite3` : à évaluer (migration + restauration) avant de l'annoncer.
+- La base SQLite locale est **chiffrée** depuis la 1.5.0 (SQLite3MultipleCiphers, clé dans le Keystore, décision S7).
+  La clé ne quitte pas l'appareil : pour changer de téléphone, passer par une sauvegarde exportée (chiffrée).
 - Rappels inexacts : Android peut les décaler sous restrictions de batterie (expliqué dans l'application).
 - Aucune capture sur émulateur Android n'a pu être produite dans l'environnement de développement (pas de KVM) :
   voir `docs/RAPPORT_RECETTE.md` pour la liste des vérifications à faire sur appareil.

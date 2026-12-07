@@ -1,6 +1,18 @@
 # Changelog
 
-## [Non publié]
+## [1.5.0] — 2026-12-07
+### Sécurité
+- Base locale chiffrée (SQLite3MultipleCiphers, ChaCha20-Poly1305), clé aléatoire de 256 bits dans le Keystore
+  Android, créée et confirmée avant toute écriture.
+- Migration automatique des bases existantes : chiffrement d'une copie, vérification (intégrité, nombre de lignes de
+  chaque table), substitution atomique ; en cas d'échec la base d'origine reste intacte et l'opération est retentée.
+- Clé introuvable : écran dédié, effacement uniquement après saisie de « EFFACER », puis restauration d'une sauvegarde.
+  Bibliothèque de chiffrement non chargée : aucun effacement proposé.
+- Profil → Sécurité affiche l'état du chiffrement ; copie de sécurité avant restauration chiffrée elle aussi.
+- Licence MIT de SQLite3MultipleCiphers ajoutée aux licences de l'application.
+### Corrigé
+- « Code oublié » efface aussi les budgets du mois.
+
 ### Chaîne de construction
 - Actions GitHub épinglées par SHA et passées sur Node 24 (checkout v7, setup-java v6, upload-artifact v7, flutter-action
   v2.23) ; jeton Git non conservé après le clonage ; Dependabot mensuel pour les actions. Aucun changement de l'application.

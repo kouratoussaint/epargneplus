@@ -1,7 +1,7 @@
 name: epargne_plus
 description: "Épargne+ — planification et suivi d'épargne par projet, hors ligne, sans manipulation d'argent."
 publish_to: 'none'
-version: 1.4.0+7
+version: 1.5.0+8
 
 environment:
   sdk: ^3.14.2
@@ -66,3 +66,9 @@ flutter:
           weight: 700
         - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
           weight: 800
+
+# Base chiffrée : SQLite3MultipleCiphers (licence MIT) fourni par package:sqlite3 (décision S7).
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc

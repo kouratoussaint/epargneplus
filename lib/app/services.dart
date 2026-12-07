@@ -7,11 +7,15 @@ import '../core/engine/engine.dart';
 import '../core/notifications/reminder_service.dart';
 import '../core/prefs/app_prefs.dart';
 import '../core/security/lock_service.dart';
+import '../database/encrypted_database.dart';
 import '../features/notifications/data/inbox_repository.dart';
 import '../features/projects/domain/project.dart';
 import 'providers.dart';
 
 final secretStoreProvider = Provider<SecretStore>((ref) => const SecureSecretStore());
+
+/// État du chiffrement de la base locale, établi au démarrage (voir `database/encrypted_database.dart`).
+final dbKeyStateProvider = Provider<DbKeyState>((ref) => DbKeyState.encrypted);
 final biometricProvider = Provider<BiometricAuth>((ref) => SystemBiometricAuth());
 final lockServiceProvider = Provider<LockService>(
   (ref) => LockService(store: ref.watch(secretStoreProvider), clock: ref.watch(clockProvider)),

@@ -25,6 +25,7 @@ import 'package:epargne_plus/core/update/update_manifest.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:epargne_plus/database/encrypted_database.dart';
 
 class FakeSoundPlayer implements SoundPlayer {
   final List<String> played = [];
@@ -118,6 +119,7 @@ Future<Harness> pumpApp(
   bool settleAtEnd = true,
   UpdatePlatform? updatePlatform,
   UpdateService? updateService,
+  DbKeyState dbKeyState = DbKeyState.encrypted,
 }) async {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   SharedPreferences.setMockInitialValues({...prefs, if (theme != null) 'themeMode': theme.name});
@@ -130,6 +132,7 @@ Future<Harness> pumpApp(
     overrides: [
       sharedPrefsProvider.overrideWithValue(sp),
       databaseProvider.overrideWithValue(db),
+      dbKeyStateProvider.overrideWithValue(dbKeyState),
       clockProvider.overrideWithValue(clock),
       secretStoreProvider.overrideWithValue(MemorySecretStore()),
       systemExitProvider.overrideWithValue(() async => exits.add(1)),

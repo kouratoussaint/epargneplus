@@ -47,12 +47,13 @@ Légende : 🔒 confidentialité · 💶 coûts · 📦 publication — à valid
 ## Sécurité et confidentialité
 | # | Décision |
 |---|---|
-| S1 🔒 | **Base SQLite non chiffrée au repos** dans le MVP. Protection : sandbox, `allowBackup=false`, règles d'extraction excluant tous les domaines, verrou d'interface, FLAG_SECURE optionnel (activé par défaut). L'application ne prétend jamais que la base est chiffrée. |
+| S1 🔒 | ~~Base SQLite non chiffrée au repos dans le MVP~~ — remplacée par S7 à partir de la 1.5.0. Restent : sandbox, `allowBackup=false`, règles d'extraction excluant tous les domaines, verrou d'interface, FLAG_SECURE optionnel (activé par défaut). |
 | S2 🔒 | PIN 4–8 chiffres, PBKDF2-HMAC-SHA256 120 000 itérations, sel 16 octets, en isolat ; comparaison à temps constant ; 5 essais puis attente 30 s doublée jusqu'à 15 min, compteur dans le Keystore. « Code oublié » = effacement explicite (saisie « EFFACER ») puis restauration éventuelle d'une sauvegarde — aucun contournement. |
 | S3 🔒 | Sauvegarde : AES-256-GCM (bibliothèque `cryptography`), clé PBKDF2-HMAC-SHA256 210 000 itérations, en-tête authentifié (AAD), SHA-256 du contenu en clair, mot de passe ≥ 8 caractères, taille ≤ 25 Mo. Restauration : en-tête → mot de passe → somme → schéma → FK → cohérence du registre → aperçu → copie `VACUUM INTO` → remplacement transactionnel. |
 | S4 🔒 | Notifications : sans montant par défaut, `visibility=private`, catégorie rappel, canal dédié. |
 | S5 🔒 | Pas d'INTERNET en release (`tools:node="remove"`), pas d'alarme exacte, `POST_NOTIFICATIONS` demandée à l'activation d'un rappel. |
 | S6 🔒 | Prénom et préférences non sensibles dans `shared_preferences` ; aucun secret hors Keystore. |
+| S7 🔒 | **Base chiffrée au repos** (1.5.0, choix du porteur le 7/12/2026) : SQLite3MultipleCiphers 2.7.1 via le hook `sqlite3` (`source: sqlite3mc`, licence MIT, SQLite récent, sans OpenSSL) plutôt que SQLCipher (SQLite plus ancien, OpenSSL lié). Chiffrement ChaCha20-Poly1305 par défaut ; clé aléatoire 256 bits (`Random.secure`) dans le Keystore (`flutter_secure_storage`, nom `db.key.v1`), jamais affichée ni exportée ; `PRAGMA hexkey` puis contrôle `sqlite3mc_version()` à chaque connexion (pas de repli silencieux en clair). Migration des bases en clair sur copie vérifiée puis renommage atomique ; échec = base d'origine intacte, nouvel essai au démarrage suivant, état affiché dans Sécurité. Clé perdue = écran dédié et effacement explicite « EFFACER » ; bibliothèque absente = aucun effacement proposé. Conséquence : changer de téléphone passe par une sauvegarde exportée. Coût mesuré : +0,28 Mo par architecture (libsqlite3mc.so 2,0 Mo contre 1,7 Mo). |
 
 ## Lot P1 — budget
 | # | Décision |
