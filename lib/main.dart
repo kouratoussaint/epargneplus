@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,7 +14,10 @@ import 'app/providers.dart';
 import 'app/services.dart';
 import 'core/notifications/reminder_service.dart';
 import 'core/prefs/app_prefs.dart';
+import 'core/security/lock_service.dart';
 import 'database/app_database.dart';
+import 'database/encrypted_database.dart';
+import 'features/settings/presentation/database_recovery_screen.dart';
 
 /// Démarrage : initialisation locale uniquement (aucun appel réseau, aucune télémétrie). La seule
 /// connexion de l'application est la vérification des mises à jour (variante github), après le démarrage.
@@ -24,11 +26,29 @@ Future<void> main() async {
   LicenseRegistry.addLicense(() async* {
     final ofl = await rootBundle.loadString('assets/licenses/PlusJakartaSans-OFL.txt');
     yield LicenseEntryWithLineBreaks(['Plus Jakarta Sans'], ofl);
+    final mc = await rootBundle.loadString('assets/licenses/SQLite3MultipleCiphers-MIT.txt');
+    yield LicenseEntryWithLineBreaks(['SQLite3 Multiple Ciphers'], mc);
   });
   final prefs = await SharedPreferences.getInstance();
   final support = await getApplicationSupportDirectory();
-  // Base dans l'espace privé (exclue des sauvegardes Android par backup_rules / data_extraction_rules).
-  final db = AppDatabase(NativeDatabase.createInBackground(File(p.join(support.path, 'epargne.sqlite'))));
+  // Base dans l'espace privé (exclue des sauvegardes Android par backup_rules / data_extraction_rules),
+  // chiffrée avec une clé du Keystore (décision S7).
+  final file = File(p.join(support.path, 'epargne.sqlite'));
+  const secrets = SecureSecretStore();
+  final opening = await prepareDatabase(file, secrets);
+  if (!opening.usable) {
+    runApp(
+      DatabaseRecoveryApp(
+        canErase: opening.state == DbKeyState.keyLost,
+        onErase: () async {
+          await discardUnreadableDatabase(file, secrets);
+          await main();
+        },
+      ),
+    );
+    return;
+  }
+  final db = AppDatabase(openExecutor(file, opening));
   final reminders = ReminderService();
   String? launchPayload;
   try {
@@ -43,6 +63,7 @@ Future<void> main() async {
     overrides: [
       sharedPrefsProvider.overrideWithValue(prefs),
       databaseProvider.overrideWithValue(db),
+      dbKeyStateProvider.overrideWithValue(opening.state),
       reminderServiceProvider.overrideWithValue(reminders),
     ],
   );

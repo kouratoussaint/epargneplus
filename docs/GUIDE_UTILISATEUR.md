@@ -61,6 +61,9 @@ Activables par projet. Discrets par défaut (sans montant, contenu masqué sur l
 avec un peu de retard selon les économies de batterie d'Android. La liste des rappels est dans la cloche.
 
 ## Protéger et sauvegarder
+- Vos données sont **chiffrées sur le téléphone** ; la clé est gardée par Android et ne quitte jamais l'appareil.
+  Pour changer de téléphone, utilisez une sauvegarde chiffrée (ci-dessous). L'état du chiffrement est affiché dans
+  Profil > Sécurité.
 - **Profil > Sécurité** : code à 4–8 chiffres, biométrie, délai de verrouillage, masquage dans l'aperçu des tâches.
   En cas d'oubli du code, seule la remise à zéro complète est possible (puis restauration d'une sauvegarde).
 - **Profil > Données** : créez une **sauvegarde chiffrée** protégée par un mot de passe et gardez-la hors du téléphone.

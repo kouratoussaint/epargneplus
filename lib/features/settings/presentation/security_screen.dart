@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/services.dart';
 import '../../../core/prefs/app_prefs.dart';
 import '../../../core/security/lock_service.dart';
+import '../../../database/encrypted_database.dart';
 import '../../../design_system/design_system.dart';
 import 'profile_screen.dart';
 
@@ -75,6 +76,7 @@ class SecurityScreen extends ConsumerWidget {
     final p = ref.watch(prefsProvider);
     final n = ref.read(prefsProvider.notifier);
     final lock = ref.read(lockServiceProvider);
+    final encrypted = ref.watch(dbKeyStateProvider) != DbKeyState.migrationFailed;
     return Scaffold(
       appBar: const SubPageBar(title: 'Sécurité'),
       body: SafeArea(
@@ -168,12 +170,27 @@ class SecurityScreen extends ConsumerWidget {
                 ),
               ],
             ),
+            SettingsGroup(
+              title: 'Données sur l’appareil',
+              children: [
+                ListTile(
+                  leading: Icon(encrypted ? Icons.lock_rounded : Icons.lock_open_rounded),
+                  title: Text(encrypted ? 'Base de données chiffrée' : 'Base de données non chiffrée'),
+                  subtitle: Text(
+                    encrypted
+                        ? 'Chiffrement ChaCha20-Poly1305, clé conservée dans le Keystore Android de cet appareil.'
+                        : 'Le chiffrement n’a pas pu être mis en place ; il sera retenté au prochain démarrage. '
+                              'Vos données sont intactes.',
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: Space.md),
             const InlineMessage(
               text:
-                  'Les données restent dans l’espace privé de l’application Android et sont exclues des sauvegardes '
-                  'automatiques. La base locale n’est pas chiffrée par Épargne+ : le verrou protège l’accès à l’interface ; '
-                  'vos sauvegardes exportées, elles, sont chiffrées.',
+                  'Les données restent dans l’espace privé de l’application Android, chiffrées, et sont exclues des '
+                  'sauvegardes automatiques. La clé ne quitte jamais l’appareil : pour changer de téléphone, utilisez une '
+                  'sauvegarde exportée (chiffrée par votre mot de passe). Le verrou protège l’accès à l’interface.',
             ),
           ],
         ),

@@ -105,7 +105,7 @@ Chaîne GitHub (7/12/2026) : actions épinglées par SHA complet et passées sur
 9. Captures Android réelles pour la fiche Play.
 
 ## Limites connues
-- Base locale non chiffrée au repos (décision S1, signalée).
+- Base locale chiffrée depuis la 1.5.0 (S7) : la migration d'une base existante est testée sur fichiers réels (tests `test/db/encrypted_database_test.dart`) mais reste à vérifier sur téléphone (mise à jour depuis la 1.4.0 avec des données, puis Profil → Sécurité).
 - Rendus de référence ≠ captures d'appareil ; légère différence possible de rendu des polices.
 - Pas de tests d'intégration sur appareil (`integration_test` non exécutable sans émulateur) ; les parcours sont couverts par des tests de widgets sur l'application complète.
-- P1 (budget, plans progressifs/saisonniers, rapports étendus) non commencé, conformément au périmètre.
+- P1 (budget, plans progressifs/saisonniers, rapports étendus) livré en 1.2.0, 1.3.0 et 1.4.0.

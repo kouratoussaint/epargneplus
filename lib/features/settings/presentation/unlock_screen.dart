@@ -141,7 +141,7 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
     if (ok != true) return;
     final db = ref.read(databaseProvider);
     await db.transaction(() async {
-      for (final t in ['inbox_items', 'milestone_events', 'reminder_rules']) {
+      for (final t in ['budget_allocations', 'budgets', 'inbox_items', 'milestone_events', 'reminder_rules']) {
         await db.customStatement('DELETE FROM $t');
       }
       await db.customStatement('DELETE FROM ledger_entries WHERE reverses_id IS NOT NULL');
