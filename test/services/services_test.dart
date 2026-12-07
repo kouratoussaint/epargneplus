@@ -18,6 +18,7 @@ import 'package:epargne_plus/database/app_database.dart';
 import 'package:epargne_plus/features/projects/data/project_repository.dart';
 import 'package:epargne_plus/features/projects/domain/project.dart';
 import 'package:epargne_plus/features/tracking/data/export_service.dart';
+import 'package:epargne_plus/features/budget/budget_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/harness.dart';
@@ -206,6 +207,36 @@ void main() {
       expect(restored!.net, 40000);
       expect(restored.ledger.entries.single.effectiveMinute, 0);
       await db2.close();
+    });
+
+    test('sauvegarde : budgets et répartitions exportés puis restaurés ; incohérences refusées', () async {
+      final id = await seed();
+      final budgets = BudgetRepository(db, clock);
+      await budgets.save(
+        MonthBudget(month: '2027-02', currency: Currency.xof, available: 60000, allocations: {id: 45000}),
+      );
+      final svc = BackupService(db, clock);
+      final payload = await svc.exportPayload();
+      expect((payload['tables'] as Map)['budgets'], hasLength(1));
+      final db2 = AppDatabase(NativeDatabase.memory());
+      await BackupService(db2, clock).restore(payload);
+      expect((await BudgetRepository(db2, clock).load('2027-02'))!.allocations, {id: 45000});
+      await db2.close();
+
+      Map<String, dynamic> tamper(void Function(Map<String, dynamic> t) f) {
+        final copy = jsonDecode(jsonEncode(payload)) as Map<String, dynamic>;
+        f(copy['tables'] as Map<String, dynamic>);
+        return copy;
+      }
+
+      expect(
+        () => svc.validate(tamper((t) => ((t['budget_allocations'] as List).first as Map)['amountMinor'] = 70000)),
+        throwsA(isA<BackupIntegrityError>()),
+      );
+      expect(
+        () => svc.validate(tamper((t) => ((t['budget_allocations'] as List).first as Map)['projectId'] = 'inconnu')),
+        throwsA(isA<BackupIntegrityError>()),
+      );
     });
 
     test('mot de passe trop court refusé', () async {

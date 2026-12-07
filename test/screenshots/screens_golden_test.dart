@@ -9,6 +9,7 @@ import 'package:epargne_plus/features/projects/domain/project.dart';
 import 'package:epargne_plus/core/update/update_manifest.dart';
 import 'package:epargne_plus/core/update/update_platform.dart';
 import 'package:epargne_plus/core/update/update_service.dart';
+import 'package:epargne_plus/design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -294,5 +295,26 @@ void main() {
     await tester.tap(find.textContaining('Télécharger ('));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
     await shot(tester, '17c_maj_prete');
+  });
+
+  testWidgets('18 budget du mois', (tester) async {
+    final h = await boot(tester, size: const Size(412, 1100));
+    await shot(tester, '18_budget_accueil');
+    h.container.read(routerProvider).push('/budget/edit/2027-03');
+    await settle(tester);
+    await tester.enterText(
+      find.byWidgetPredicate((w) => w is MoneyField && w.semanticLabel == 'Disponible pour épargner'),
+      '120000',
+    );
+    await settle(tester);
+    await tester.tap(find.text('Proposer'));
+    await shot(tester, '18b_budget_saisie');
+    await tester.tap(find.text('Enregistrer le budget'));
+    await settle(tester);
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Enregistrer')));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await settle(tester);
+    h.container.read(routerProvider).push('/budget');
+    await shot(tester, '18c_budget');
   });
 }

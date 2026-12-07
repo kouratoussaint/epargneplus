@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../core/engine/engine.dart';
 import '../core/prefs/app_prefs.dart';
 import '../design_system/design_system.dart';
+import '../features/budget/presentation/budget_edit_screen.dart';
+import '../features/budget/presentation/budget_screen.dart';
 import '../features/update/presentation/update_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/ledger/presentation/operation_screen.dart';
@@ -86,6 +88,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
       GoRoute(path: '/updates', builder: (_, _) => const UpdateScreen()),
       GoRoute(
+        path: '/budget',
+        builder: (_, s) => BudgetScreen(month: s.uri.queryParameters['month']),
+      ),
+      GoRoute(
+        path: '/budget/edit/:month',
+        builder: (_, s) => BudgetEditScreen(month: s.pathParameters['month']!),
+      ),
+      GoRoute(
         path: '/help',
         builder: (_, s) => HelpScreen(section: s.uri.queryParameters['section']),
       ),
@@ -114,7 +124,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                       rootRoute('edit', (s) => ProjectFormScreen(editId: s.pathParameters['id'])),
                       rootRoute(
                         'deposit',
-                        (s) => OperationScreen(projectId: s.pathParameters['id']!, type: LedgerType.deposit),
+                        (s) => OperationScreen(
+                          projectId: s.pathParameters['id']!,
+                          type: LedgerType.deposit,
+                          initialAmount: int.tryParse(s.uri.queryParameters['amount'] ?? ''),
+                        ),
                       ),
                       rootRoute(
                         'withdraw',

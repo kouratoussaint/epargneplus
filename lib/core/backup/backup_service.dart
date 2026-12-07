@@ -41,22 +41,32 @@ class BackupService {
         'ledger_entries': rows(await db.select(db.ledgerEntries).get()),
         'reminder_rules': rows(await db.select(db.reminderRules).get()),
         'milestone_events': rows(await db.select(db.milestoneEvents).get()),
+        'budgets': rows(await db.select(db.budgets).get()),
+        'budget_allocations': rows(await db.select(db.budgetAllocations).get()),
       },
     };
   }
 
   /// Met une charge utile d'un schéma antérieur au format courant (sans perte).
   static Map<String, dynamic> upgradePayload(Map<String, dynamic> payload) {
-    final schema = payload['schemaVersion'];
-    if (schema is int && schema < 2) {
-      final tables = Map<String, dynamic>.from(payload['tables'] as Map);
+    var schema = payload['schemaVersion'];
+    if (schema is! int || payload['tables'] is! Map) return payload;
+    final tables = Map<String, dynamic>.from(payload['tables'] as Map);
+    if (schema < 2) {
+      // v2 : heure des opérations inconnue avant cette version.
       tables['ledger_entries'] = [
         for (final r in (tables['ledger_entries'] as List))
           {...(r as Map<String, dynamic>), 'effectiveTime': r['effectiveTime'] ?? '00:00'},
       ];
-      return {...payload, 'schemaVersion': 2, 'tables': tables};
+      schema = 2;
     }
-    return payload;
+    if (schema < 3) {
+      // v3 : pas de budget avant cette version.
+      tables['budgets'] = tables['budgets'] ?? <dynamic>[];
+      tables['budget_allocations'] = tables['budget_allocations'] ?? <dynamic>[];
+      schema = 3;
+    }
+    return {...payload, 'schemaVersion': schema, 'tables': tables};
   }
 
   /// Valide schéma, clés étrangères et cohérence du registre ; retourne un aperçu.
@@ -74,6 +84,10 @@ class BackupService {
       final ledger = [for (final m in t['ledger_entries'] as List) LedgerRow.fromJson(m as Map<String, dynamic>)];
       final rules = [for (final m in t['reminder_rules'] as List) ReminderRuleRow.fromJson(m as Map<String, dynamic>)];
       final ms = [for (final m in t['milestone_events'] as List) MilestoneRow.fromJson(m as Map<String, dynamic>)];
+      final budgets = [for (final m in t['budgets'] as List) BudgetRow.fromJson(m as Map<String, dynamic>)];
+      final allocs = [
+        for (final m in t['budget_allocations'] as List) BudgetAllocationRow.fromJson(m as Map<String, dynamic>),
+      ];
 
       void unique(Iterable<String> ids, String what) {
         final s = <String>{};
@@ -110,6 +124,27 @@ class BackupService {
       }
       for (final m in ms) {
         if (!pids.contains(m.projectId)) throw const BackupIntegrityError('Palier sans projet.');
+      }
+      unique(budgets.map((b) => b.month), 'budgets');
+      final budgetByMonth = {for (final b in budgets) b.month: b};
+      final allocatedByMonth = <String, int>{};
+      for (final b in budgets) {
+        if (!RegExp(r'^\d{4}-(0[1-9]|1[0-2])$').hasMatch(b.month) || b.availableMinor < 0) {
+          throw const BackupIntegrityError('Budget invalide.');
+        }
+        Currency.byCode(b.currency);
+      }
+      unique(allocs.map((a) => '${a.month}/${a.projectId}'), 'répartitions');
+      for (final a in allocs) {
+        if (!budgetByMonth.containsKey(a.month) || !pids.contains(a.projectId) || a.amountMinor <= 0) {
+          throw const BackupIntegrityError('Répartition de budget invalide.');
+        }
+        allocatedByMonth[a.month] = (allocatedByMonth[a.month] ?? 0) + a.amountMinor;
+      }
+      for (final e in allocatedByMonth.entries) {
+        if (e.value > budgetByMonth[e.key]!.availableMinor) {
+          throw const BackupIntegrityError('Répartition supérieure au budget.');
+        }
       }
       final byProject = <String, List<LedgerRow>>{};
       for (final l in ledger) {
@@ -178,6 +213,8 @@ class BackupService {
     validate(payload);
     final t = payload['tables'] as Map<String, dynamic>;
     await db.transaction(() async {
+      await db.delete(db.budgetAllocations).go();
+      await db.delete(db.budgets).go();
       await db.delete(db.inboxItems).go();
       await db.delete(db.milestoneEvents).go();
       await db.delete(db.reminderRules).go();
@@ -207,6 +244,10 @@ class BackupService {
         ]);
         b.insertAll(db.milestoneEvents, [
           for (final m in t['milestone_events'] as List) MilestoneRow.fromJson(m as Map<String, dynamic>),
+        ]);
+        b.insertAll(db.budgets, [for (final m in t['budgets'] as List) BudgetRow.fromJson(m as Map<String, dynamic>)]);
+        b.insertAll(db.budgetAllocations, [
+          for (final m in t['budget_allocations'] as List) BudgetAllocationRow.fromJson(m as Map<String, dynamic>),
         ]);
       });
       final problems = await db.integrityProblems();

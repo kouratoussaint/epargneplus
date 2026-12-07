@@ -135,3 +135,32 @@ class AppSettings extends Table {
   @override
   Set<Column> get primaryKey => {key};
 }
+
+/// Budget mensuel déclaré (lot P1, schéma v3) : une ligne par mois « AAAA-MM ».
+@DataClassName('BudgetRow')
+class Budgets extends Table {
+  TextColumn get month => text().withLength(min: 7, max: 7)();
+  TextColumn get currency => text().withLength(min: 3, max: 3)();
+
+  /// Disponible pour épargner après les dépenses essentielles (déclaré ou calculé).
+  IntColumn get availableMinor => integer().check(availableMinor.isBiggerOrEqualValue(0))();
+
+  /// Facultatifs : revenus et dépenses essentielles saisis pour calculer le disponible.
+  IntColumn get incomeMinor => integer().nullable()();
+  IntColumn get essentialsMinor => integer().nullable()();
+  IntColumn get updatedAt => integer()();
+
+  @override
+  Set<Column> get primaryKey => {month};
+}
+
+/// Part du budget mensuel prévue pour un projet (intention, jamais un versement).
+@DataClassName('BudgetAllocationRow')
+class BudgetAllocations extends Table {
+  TextColumn get month => text().references(Budgets, #month, onDelete: KeyAction.cascade)();
+  TextColumn get projectId => text().references(Projects, #id, onDelete: KeyAction.cascade)();
+  IntColumn get amountMinor => integer().check(amountMinor.isBiggerThanValue(0))();
+
+  @override
+  Set<Column> get primaryKey => {month, projectId};
+}

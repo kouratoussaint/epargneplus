@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.0] — 2026-12-07
+### Ajouté (lot P1)
+- Budget du mois : disponible déclaré (direct ou revenus − dépenses essentielles), répartition manuelle ou proposée
+  selon les priorités (versements prévus d'ici la fin du mois d'abord, puis surplus au prorata des priorités par pas
+  de 100), confirmation obligatoire, contrôle total <= disponible et part <= reste à épargner.
+- Écran Budget du mois (navigation par mois, suivi versé / réparti, « Verser » prérempli), carte sur l'Accueil.
+- Base en schéma v3 (tables budgets, budget_allocations ; migration sans perte) ; sauvegardes v3 (anciennes acceptées).
+
 ## [1.1.1] — 2026-12-07
 ### Corrigé
 - « Je commence à épargner le » : date future acceptée (jusqu'à 10 ans), comme dans le simulateur.

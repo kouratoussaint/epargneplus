@@ -14,6 +14,8 @@ part 'app_database.g.dart';
     MilestoneEvents,
     InboxItems,
     AppSettings,
+    Budgets,
+    BudgetAllocations,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -21,7 +23,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Version du schéma. Toute évolution ajoute une étape dans [migration]
   /// et un test de migration ; aucune donnée n'est jamais recréée à vide.
-  static const currentSchemaVersion = 2;
+  static const currentSchemaVersion = 3;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -43,6 +45,11 @@ class AppDatabase extends _$AppDatabase {
           "UPDATE ledger_entries SET effective_time = strftime('%H:%M', created_at / 1000, 'unixepoch', 'localtime') "
           "WHERE effective_date = date(created_at / 1000, 'unixepoch', 'localtime')",
         );
+      }
+      // v3 : budget mensuel et répartition entre projets (lot P1).
+      if (from < 3) {
+        await m.createTable(budgets);
+        await m.createTable(budgetAllocations);
       }
     },
     beforeOpen: (details) async {
