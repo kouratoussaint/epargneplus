@@ -1,5 +1,10 @@
 # Changelog
 
+## [Non publié]
+### Chaîne de construction
+- Actions GitHub épinglées par SHA et passées sur Node 24 (checkout v7, setup-java v6, upload-artifact v7, flutter-action
+  v2.23) ; jeton Git non conservé après le clonage ; Dependabot mensuel pour les actions. Aucun changement de l'application.
+
 ## [1.4.0] — 2026-12-07
 ### Ajouté (lot P1)
 - Rapports étendus (Suivi → « Rapports détaillés ») : bilan du mois, du trimestre ou de l'année, navigation entre
