@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/engine/engine.dart';
 import '../core/prefs/app_prefs.dart';
 import '../design_system/design_system.dart';
+import '../features/update/presentation/update_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/ledger/presentation/operation_screen.dart';
 import '../features/notifications/presentation/notifications_screen.dart';
@@ -83,6 +84,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/setup', builder: (_, _) => const SetupScreen()),
       GoRoute(path: '/unlock', builder: (_, _) => const UnlockScreen()),
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
+      GoRoute(path: '/updates', builder: (_, _) => const UpdateScreen()),
       GoRoute(
         path: '/help',
         builder: (_, s) => HelpScreen(section: s.uri.queryParameters['section']),

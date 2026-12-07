@@ -64,3 +64,14 @@ avec un peu de retard selon les économies de batterie d'Android. La liste des r
 ## Confort
 Profil > Expérience : animations, transitions, sons (désactivés par défaut), vibrations, mode performances, montants
 masqués. La réduction des animations d'Android est toujours respectée.
+
+## Navigation
+La barre du bas donne accès à Accueil, Projets, Simuler, Suivi et Profil ; l'onglet ouvert est mis en avant dans une
+pastille bleue.
+
+## Mises à jour
+Si vous avez installé Épargne+ depuis GitHub (fichier APK), l'application vérifie à chaque ouverture s'il existe une
+nouvelle version. Une bannière apparaît alors sur l'Accueil : touchez-la (ou Profil > Mises à jour) pour lire les
+nouveautés, puis **Télécharger** et **Installer la mise à jour**. Android vous demande de confirmer ; la première fois, il
+faut autoriser Épargne+ à installer des applications. Vos projets sont conservés. Vous pouvez désactiver la vérification
+automatique dans Profil > Mises à jour. La version Google Play est mise à jour par le Play Store.

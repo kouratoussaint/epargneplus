@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.1.0] — 2026-12-07
+### Ajouté
+- Barre de navigation « capsule flottante » (proposition A) : pastille active élargie, libellé en ligne ou empilé selon la
+  place, mode sombre, animations réduites respectées, accessibilité (rôle, état, position).
+- Mise à jour intégrée (variante APK direct) : vérification à chaque ouverture (désactivable), bannière d'accueil,
+  écran Profil > Mises à jour, téléchargement de l'APK adapté au téléphone avec progression et annulation, contrôles
+  taille / SHA-256 / paquet / version / signature, installation par Android, aide à l'autorisation d'installation.
+- Variantes Android `github` et `play` (la variante Play reste sans Internet) ; publication sur GitHub Releases
+  (script `tool/publish_release.sh`, workflow `Publication`, `update.json`, `SHA256SUMS.txt`).
+### Modifié
+- Première version signée avec la clé de publication dédiée.
+- Confidentialité : explication de la vérification des mises à jour.
+
 ## [1.0.1] — 2026-12-07 (non publié)
 ### Corrigé
 - Retour Android : un retour depuis Versement/Retrait, Réajuster, Modifier, Simuler ou Nouveau projet revient

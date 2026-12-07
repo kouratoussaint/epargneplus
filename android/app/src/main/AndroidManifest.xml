@@ -1,7 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Permissions minimales. Aucune permission INTERNET en release : l'application est hors ligne.
+    <!-- Permissions minimales communes. INTERNET : retirée dans la variante play (hors ligne),
+         déclarée dans la variante github uniquement pour la mise à jour intégrée.
          POST_NOTIFICATIONS est demandée seulement quand l'utilisateur active un rappel (Android 13+).
          Pas de permission d'alarme exacte : rappels inexacts. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -9,7 +10,6 @@
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" tools:node="remove" />
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
 
     <application
         android:label="Épargne+"

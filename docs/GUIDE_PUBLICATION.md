@@ -21,9 +21,14 @@ Créer `android/key.properties` localement (ignoré par git), ou injecter en CI 
 ```bash
 flutter clean && flutter pub get
 flutter analyze && flutter test
-flutter build appbundle --release      # build/app/outputs/bundle/release/app-release.aab
+flutter build appbundle --release --flavor play   # build/app/outputs/bundle/playRelease/app-play-release.aab
 ```
-Contrôles : `aapt dump permissions` (pas d'INTERNET, pas d'alarme exacte), taille, démarrage hors ligne, `bundletool` pour un test local d'installation.
+**Toujours la variante `play`** : la variante `github` contient la mise à jour intégrée (téléchargement et installation
+d'APK), interdite par le règlement Play (« Device and Network Abuse » : une application distribuée sur Play ne se met à
+jour que par Play) et la permission `REQUEST_INSTALL_PACKAGES`, réservée à d'autres usages.
+Contrôles : `aapt dump permissions` (pas d'INTERNET, pas de REQUEST_INSTALL_PACKAGES, pas d'alarme exacte — vérifié
+aussi par la CI), taille, démarrage hors ligne, `bundletool` pour un test local d'installation.
+La clé d'upload Play est distincte de la clé de publication des APK GitHub (`docs/PUBLICATION_MISES_A_JOUR.md`).
 
 ## 5. Fiche Play Console
 - Catégorie : Finance (outil de planification). Préciser : *aucune transaction, aucun conseil en investissement, aucun rendement*.
@@ -37,4 +42,4 @@ Contrôles : `aapt dump permissions` (pas d'INTERNET, pas d'alarme exacte), tail
 Test interne → test fermé (≥ 12 testeurs pendant 14 jours si compte personnel récent, selon règles Play en vigueur) → production progressive. Surveiller « Android vitals » (plantages, ANR) — aucune télémétrie propre à l'application.
 
 ## 7. CI GitHub (dépôt kouratoussaint/epargneplus)
-`.github/workflows/ci.yml` : Flutter 3.50.2 épinglé, Java 17, `pub get`, format, analyse, tests, APK debug en artefact. Permissions minimales (`contents: read`). Épingler les actions par SHA avant d'activer le dépôt (les tags sont indiqués en commentaire). Build release/AAB : workflow séparé, manuel, sur `main` protégée, secrets de signature.
+`.github/workflows/ci.yml` : Flutter 3.50.2 épinglé, Java 17, `pub get`, format, analyse, tests, APK debug (variante github) en artefact, build release de la variante play avec contrôle des permissions. `.github/workflows/release.yml` : publication des APK sur tag `vX.Y.Z` (voir `docs/PUBLICATION_MISES_A_JOUR.md`). Permissions minimales (`contents: read`). Épingler les actions par SHA avant d'activer le dépôt (les tags sont indiqués en commentaire). Build release/AAB : workflow séparé, manuel, sur `main` protégée, secrets de signature.

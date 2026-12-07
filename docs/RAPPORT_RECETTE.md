@@ -1,4 +1,4 @@
-# Rapport de recette — Épargne+ 1.0.1 (2)
+# Rapport de recette — Épargne+ 1.1.0 (3)
 
 Date : 7 décembre 2026. Rapport factuel : seuls les résultats réellement obtenus sont indiqués.
 
@@ -15,7 +15,7 @@ Date : 7 décembre 2026. Rapport factuel : seuls les résultats réellement obte
 |---|---|
 | `dart format --set-exit-if-changed lib test` | OK |
 | `flutter analyze` | **0 problème** |
-| `flutter test` (local) | **133 tests, 133 réussis, 0 échec** (moteur 46, base 16, services 14, widgets 49 dont 35 parcours de retour, rendus de référence 8) |
+| `flutter test` (local) | **162 tests, 162 réussis, 0 échec** (moteur 46, base 16, services 33 dont 17 de mise à jour, widgets 59 dont 6 barre de navigation et 4 parcours de mise à jour, rendus de référence 9) |
 | `flutter build apk --debug` | OK (`com.fasosoft.epargneplus`, minSdk 24, targetSdk 36, compileSdk 37) |
 | `flutter build apk --release` | OK — universel ~78 Mo (3 ABI) et APK par ABI ; **signé avec la clé de debug** (aucune clé de publication fournie) |
 | Permissions release (`aapt dump permissions`) | RECEIVE_BOOT_COMPLETED, POST_NOTIFICATIONS, USE_BIOMETRIC, USE_FINGERPRINT (via local_auth), VIBRATE. **Aucune INTERNET**, aucune alarme exacte |
@@ -77,6 +77,18 @@ Défauts trouvés et corrigés pendant la recette automatisée : blocage du spla
 | Dates en JJ/MM/AAAA | Formateur unique ; formats longs supprimés ; CSV/PDF alignés (M14) | Tests de format, CSV `01/02/2027;18:42;`, rendus régénérés |
 | Opérations datées avec heure | Colonne `effective_time` (schéma v2, migration), champ Heure 24 h, contrôle du solde à la minute, heure future refusée (M13) | Tests moteur (ordre intra-journée, heure future, annulation), base (saisie, défaut, migration v1 → v2 réelle sur fichier), sauvegarde v1, parcours Versement complet |
 | Libellés de dates confus | Nouveau vocabulaire + ligne d'explication sous chaque date (M15) | Rendus 06c, 07, 11, 11b, 13 relus |
+
+## Itération 1.1.0 — barre A et mise à jour intégrée (7 décembre 2026)
+| Exigence | Vérification |
+|---|---|
+| Barre « capsule » (A) : libellé en ligne à 412 dp, empilé à 320 dp, ×1,3 max, ≥ 48 dp, sémantique, animations réduites, sombre | `capsule_nav_test.dart` (6) ; T37/T38 sans débordement (320 dp, ×1,5, ×2) ; rendus 05, 14, 20, 30 relus |
+| Vérification à chaque ouverture, 15 min min., désactivable, échec silencieux, erreur explicite en manuel | `update_test.dart` (contrôleur) |
+| Client réseau réel : redirections contrôlées, hôte non autorisé refusé, manifeste trop gros/illisible, hors connexion | `update_test.dart` contre un serveur HTTP local |
+| Téléchargement : progression, taille, SHA-256, annulation, aucun fichier partiel laissé, pas de second téléchargement | idem |
+| Refus si signataire ou paquet différent ; autorisation d'installation expliquée ; installateur système appelé | contrôleur + `update_flow_test.dart` (4 parcours d'écran) |
+| Variante play sans INTERNET ni REQUEST_INSTALL_PACKAGES | test des manifestes + contrôle `aapt` en CI |
+| 4 APK signés avec la clé de publication, versionCode 3 identique | `tool/publish_release.sh` (apksigner + aapt) |
+| **Non vérifié** : installation réelle d'une mise à jour sur téléphone (pas d'émulateur) | à observer au passage 1.1.0 → 1.1.1 |
 
 ## Suivi CI
 Avertissements GitHub non bloquants : actions en Node 20 dépréciées, `actions/setup-java@v4` à migrer vers v5. Épingler les actions par SHA et protéger `main` (revue + CI requise).

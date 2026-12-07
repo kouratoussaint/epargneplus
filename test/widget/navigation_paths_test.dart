@@ -32,7 +32,7 @@ void main() {
       );
 
       Future<void> tapTab(WidgetTester tester, String label) async {
-        await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(label)));
+        await tester.tap(find.descendant(of: find.byType(CapsuleNavBar), matching: find.text(label)));
         await settle(tester);
       }
 

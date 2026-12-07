@@ -13,6 +13,7 @@ import 'package:epargne_plus/core/feedback/feedback_service.dart';
 import 'package:epargne_plus/core/notifications/reminder_planner.dart';
 import 'package:epargne_plus/core/prefs/app_prefs.dart';
 import 'package:epargne_plus/core/security/lock_service.dart';
+import 'package:epargne_plus/core/update/update_service.dart';
 import 'package:epargne_plus/database/app_database.dart';
 import 'package:epargne_plus/features/projects/data/project_repository.dart';
 import 'package:epargne_plus/features/projects/domain/project.dart';
@@ -370,16 +371,33 @@ void main() {
   });
 
   group('Hors ligne (T19)', () {
-    test('aucun client réseau dans le code de l’application', () {
+    test('seul le service de mise à jour contient du code réseau, limité à GitHub en HTTPS', () {
+      const allowed = 'lib/core/update/update_service.dart';
       final offenders = <String>[];
       for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {
         if (!f.path.endsWith('.dart')) continue;
+        final path = f.path.replaceAll(r'\', '/');
         final src = f.readAsStringSync();
-        if (RegExp(r"HttpClient\(|package:http/|dart:io'.*Socket|WebSocket|Uri\.https\(").hasMatch(src)) {
-          offenders.add(f.path);
+        if (path != allowed && RegExp(r"HttpClient|package:http/|Socket|WebSocket|Uri\.https\(").hasMatch(src)) {
+          offenders.add(path);
         }
       }
       expect(offenders, isEmpty);
+      expect(UpdateSource.allowed(Uri.parse('https://github.com/kouratoussaint/epargneplus/releases')), isTrue);
+      expect(UpdateSource.allowed(Uri.parse('http://github.com/x')), isFalse);
+      expect(UpdateSource.allowed(Uri.parse('https://exemple.com/x.apk')), isFalse);
+      expect(UpdateSource.manifestUri.host, 'github.com');
+    });
+
+    test('variante play sans permission Internet ni installation ; variante github explicite', () {
+      final main = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+      final play = File('android/app/src/play/AndroidManifest.xml').readAsStringSync();
+      final github = File('android/app/src/github/AndroidManifest.xml').readAsStringSync();
+      expect(main.contains('<uses-permission android:name="android.permission.INTERNET" />'), isFalse);
+      expect(play, contains('android.permission.INTERNET" tools:node="remove"'));
+      expect(play, contains('android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove"'));
+      expect(github, contains('android.permission.INTERNET'));
+      expect(github, contains('android.permission.REQUEST_INSTALL_PACKAGES'));
     });
   });
 }

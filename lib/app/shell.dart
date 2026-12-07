@@ -4,7 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/prefs/app_prefs.dart';
-import '../design_system/tokens.dart';
+import '../design_system/design_system.dart';
+import '../features/update/update_controller.dart';
 import 'back_handling.dart';
 import 'providers.dart';
 
@@ -40,6 +41,10 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Vérification des mises à jour à chaque ouverture (variante APK direct, si activée).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(updateControllerProvider.notifier).autoCheck();
+    });
   }
 
   @override
@@ -53,6 +58,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     if (state == AppLifecycleState.paused || state == AppLifecycleState.resumed) {
       ref.read(exitGuardProvider).reset();
     }
+    if (state == AppLifecycleState.resumed) ref.read(updateControllerProvider.notifier).autoCheck();
   }
 
   @override
@@ -87,7 +93,6 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
   Widget build(BuildContext context) {
     final prefs = ref.watch(prefsProvider);
     final motion = MotionPolicy.of(context, prefs);
-    final c = context.colors;
     return PopScope<Object?>(
       // Racines interceptées : pas d'animation prédictive de sortie (conséquence assumée).
       canPop: false,
@@ -97,25 +102,13 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
       },
       child: Scaffold(
         body: TabFadeScope(enabled: motion.transitions, child: widget.shell),
-        bottomNavigationBar: DecoratedBox(
-          decoration: BoxDecoration(
-            color: c.surface,
-            border: Border(top: BorderSide(color: c.outline.withValues(alpha: 0.6))),
-          ),
-          child: NavigationBar(
-            selectedIndex: widget.shell.currentIndex,
-            onDestinationSelected: _select,
-            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-            destinations: [
-              for (final t in appTabs)
-                NavigationDestination(
-                  icon: Icon(t.icon),
-                  selectedIcon: Icon(t.selected),
-                  label: t.label,
-                  tooltip: t.label,
-                ),
-            ],
-          ),
+        bottomNavigationBar: CapsuleNavBar(
+          selectedIndex: widget.shell.currentIndex,
+          onSelected: _select,
+          animate: motion.animate,
+          destinations: [
+            for (final t in appTabs) CapsuleDestination(label: t.label, icon: t.icon, selectedIcon: t.selected),
+          ],
         ),
       ),
     );

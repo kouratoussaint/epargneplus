@@ -17,7 +17,8 @@ import 'core/notifications/reminder_service.dart';
 import 'core/prefs/app_prefs.dart';
 import 'database/app_database.dart';
 
-/// Démarrage : initialisation locale uniquement (aucun appel réseau, aucune télémétrie).
+/// Démarrage : initialisation locale uniquement (aucun appel réseau, aucune télémétrie). La seule
+/// connexion de l'application est la vérification des mises à jour (variante github), après le démarrage.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {

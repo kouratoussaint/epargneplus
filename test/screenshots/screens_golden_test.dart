@@ -6,6 +6,9 @@ import 'package:epargne_plus/app/services.dart';
 import 'package:epargne_plus/core/engine/engine.dart';
 import 'package:epargne_plus/features/projects/data/project_repository.dart';
 import 'package:epargne_plus/features/projects/domain/project.dart';
+import 'package:epargne_plus/core/update/update_manifest.dart';
+import 'package:epargne_plus/core/update/update_platform.dart';
+import 'package:epargne_plus/core/update/update_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -100,12 +103,16 @@ Future<Harness> boot(
   ThemeMode theme = ThemeMode.light,
   Size size = const Size(412, 915),
   bool seed = true,
+  UpdatePlatform? updatePlatform,
+  UpdateService? updateService,
 }) async {
   await tester.runAsync(loadAppFonts);
   return pumpApp(
     tester,
     size: size,
     theme: theme,
+    updatePlatform: updatePlatform,
+    updateService: updateService,
     prefs: const {'onboardingDone': true, 'setupDone': true, 'firstName': 'Awa'},
     seed: seed ? seedDemo : null,
   );
@@ -246,5 +253,46 @@ void main() {
       seed: seedDemo,
     );
     await shot(tester, '30_petit_ecran_accueil');
+  });
+
+  testWidgets('17 mise à jour intégrée', (tester) async {
+    const pkg = 'com.fasosoft.epargneplus';
+    final h = await boot(
+      tester,
+      updatePlatform: FakeUpdatePlatform(
+        app: const InstalledApp(
+          supported: true,
+          packageName: pkg,
+          versionCode: 3,
+          versionName: '1.1.0',
+          sdk: 34,
+          abis: ['arm64-v8a'],
+          canInstall: true,
+          signers: ['cle'],
+        ),
+        apkInfo: const ApkInfo(packageName: pkg, versionCode: 4, signers: ['cle']),
+      ),
+      updateService: FakeUpdateService(
+        UpdateManifest.parse({
+          'schema': 1,
+          'app': pkg,
+          'versionName': '1.2.0',
+          'versionCode': 4,
+          'minSdk': 24,
+          'publishedAt': '2027-03-14T09:30:00Z',
+          'notes': '• Nouvelle barre de navigation\n• Dates au format JJ/MM/AAAA avec heure',
+          'apks': [
+            {'abi': 'arm64-v8a', 'url': 'https://github.com/a/b/a.apk', 'size': 1, 'sha256': 'a' * 64},
+          ],
+        }),
+      ),
+    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await shot(tester, '17_maj_accueil');
+    h.container.read(routerProvider).push('/updates');
+    await shot(tester, '17b_maj_disponible');
+    await tester.tap(find.textContaining('Télécharger ('));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await shot(tester, '17c_maj_prete');
   });
 }
