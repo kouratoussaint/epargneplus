@@ -8,6 +8,7 @@ import '../../../core/engine/engine.dart';
 import '../../../core/feedback/feedback_service.dart';
 import '../../../core/prefs/app_prefs.dart';
 import '../../../design_system/design_system.dart';
+import '../../projects/presentation/rhythm_editor.dart';
 
 String durationLabel(SimulationResult r) {
   final n = r.mode == SimulationMode.capital ? r.eligiblePeriods : r.periods;
@@ -38,6 +39,14 @@ class _SimulationFormScreenState extends ConsumerState<SimulationFormScreen> {
   Frequency _freq = Frequency.monthly;
   bool _capitalByPeriods = true;
   late final Currency _currency = Currency.byCode(ref.read(prefsProvider).currency);
+  PlanRhythm _rhythm = PlanRhythm.regular;
+
+  /// Rythme compatible avec le mode : pondéré pour « montant », revenus pour « durée », régulier sinon.
+  PlanRhythm get _effectiveRhythm => switch (_mode) {
+    SimulationMode.amount => _rhythm.kind == RhythmKind.proportional ? PlanRhythm.regular : _rhythm,
+    SimulationMode.duration => _rhythm.isWeighted ? PlanRhythm.regular : _rhythm,
+    SimulationMode.capital => PlanRhythm.regular,
+  };
 
   @override
   void initState() {
@@ -55,6 +64,7 @@ class _SimulationFormScreenState extends ConsumerState<SimulationFormScreen> {
       _freq = i.frequency;
       if (i.periods != null) _periods.text = '${i.periods}';
       _capitalByPeriods = i.periods != null || i.targetDate == null;
+      _rhythm = i.rhythm;
     }
   }
 
@@ -80,6 +90,7 @@ class _SimulationFormScreenState extends ConsumerState<SimulationFormScreen> {
         ? null
         : _targetDate,
     periods: _mode == SimulationMode.capital && _capitalByPeriods ? int.tryParse(_periods.text.trim()) : null,
+    rhythm: _effectiveRhythm,
   );
 
   /// Validation immédiate : messages précis par champ.
@@ -93,7 +104,7 @@ class _SimulationFormScreenState extends ConsumerState<SimulationFormScreen> {
       e['initial'] = 'Montant invalide.';
     }
     final p = MoneyField.valueOf(_periodic, _currency);
-    if (_mode == SimulationMode.duration && (p == null || p <= 0)) {
+    if (_mode == SimulationMode.duration && _effectiveRhythm.isRegular && (p == null || p <= 0)) {
       e['periodic'] = 'Le montant par période doit être supérieur à zéro.';
     }
     if (_mode == SimulationMode.capital && p == null) e['periodic'] = 'Indiquez un montant (0 accepté).';
@@ -118,6 +129,13 @@ class _SimulationFormScreenState extends ConsumerState<SimulationFormScreen> {
       return (simulate(_input()), null);
     } on WindowTooShortError catch (e) {
       return (null, e.message);
+    } on ZeroContributionError catch (e) {
+      return (
+        null,
+        _effectiveRhythm.kind == RhythmKind.proportional
+            ? 'Indiquez vos revenus (au moins un mois supérieur à zéro).'
+            : e.message,
+      );
     } on EngineError catch (e) {
       return (null, e.message);
     }
@@ -201,7 +219,8 @@ class _SimulationFormScreenState extends ConsumerState<SimulationFormScreen> {
                             onChanged: (_) => setState(() {}),
                           ),
                         ),
-                        if (_mode != SimulationMode.amount)
+                        if (_mode == SimulationMode.capital ||
+                            (_mode == SimulationMode.duration && _effectiveRhythm.isRegular))
                           FieldRow(
                             label: 'Montant à épargner par période',
                             icon: Icons.account_balance_wallet_outlined,
@@ -293,6 +312,14 @@ class _SimulationFormScreenState extends ConsumerState<SimulationFormScreen> {
                               onChanged: (d) => setState(() => _targetDate = d),
                             ),
                           ),
+                        if (_mode != SimulationMode.capital)
+                          RhythmEditor(
+                            key: ValueKey(_mode),
+                            forTargetDate: _mode == SimulationMode.amount,
+                            value: _effectiveRhythm,
+                            currency: _currency,
+                            onChanged: (r) => setState(() => _rhythm = r),
+                          ),
                       ],
                     ),
                   ),
@@ -358,8 +385,11 @@ class _QuickResult extends StatelessWidget {
         r.alreadyReached
             ? ('0', currency.symbol, 'Votre épargne initiale couvre déjà l’objectif.')
             : (
-                MoneyFormat.format(r.periodicAmount, currency, withSymbol: false),
-                '${currency.symbol} ${f.perPeriod}',
+                r.isVariable && r.minAmount != r.maxAmount
+                    ? '${MoneyFormat.format(r.minAmount, currency, withSymbol: false)} – '
+                          '${MoneyFormat.format(r.maxAmount, currency, withSymbol: false)}'
+                    : MoneyFormat.format(r.periodicAmount, currency, withSymbol: false),
+                r.isVariable ? '${currency.symbol} par versement' : '${currency.symbol} ${f.perPeriod}',
                 'Pour ${MoneyFormat.format(r.input.target, currency)} d’ici le ${DateFormatFr.dmy(r.input.targetDate!)}, '
                     'en ${r.periods} versement(s).',
               ),

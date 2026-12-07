@@ -287,6 +287,7 @@ class ProjectRepository {
             effectiveAt: effectiveAt.toIso(),
             createdAt: _nowMs(),
             reason: reason,
+            rhythm: Value(input == null || input.rhythm.isRegular ? null : input.rhythm.toJson()),
           ),
         );
     if (result != null) {
@@ -692,6 +693,7 @@ class ProjectRepository {
     createdAt: DateTime.fromMillisecondsSinceEpoch(v.createdAt, isUtc: true),
     reason: v.reason,
     installments: List.unmodifiable(inst),
+    rhythm: PlanRhythm.fromJson(v.rhythm),
   );
 
   LedgerEntry _mapEntry(LedgerRow l) => LedgerEntry(

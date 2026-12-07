@@ -317,4 +317,38 @@ void main() {
     h.container.read(routerProvider).push('/budget');
     await shot(tester, '18c_budget');
   });
+
+  testWidgets('19 rythmes de versements', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final h = await boot(tester, size: const Size(412, 1900), seed: false);
+    h.container.read(routerProvider).push('/projects/new');
+    await settle(tester);
+    final f = find.byType(TextField);
+    await tester.enterText(f.at(0), 'Boutique');
+    await tester.enterText(f.at(1), '600000');
+    await settle(tester);
+    await tester.tap(find.text('Continuer'));
+    await settle(tester);
+    await tester.tap(find.byWidgetPredicate((w) => w is DateField && w.semanticLabel == 'Date objectif'));
+    await settle(tester);
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await settle(tester);
+    await tester.enterText(find.descendant(of: find.byType(Dialog), matching: find.byType(TextField)), '15/03/2028');
+    await tester.tap(find.text('Valider'));
+    await settle(tester);
+    await tester.tap(find.text('Saisonnier'));
+    await settle(tester);
+    for (final m in ['octobre', 'novembre', 'décembre']) {
+      await tester.tap(find.bySemanticsLabel('Mois forts : $m'));
+      await settle(tester);
+    }
+    await tester.tap(find.bySemanticsLabel('Mois creux : juillet'));
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel('Mois creux : août'));
+    await settle(tester);
+    await shot(tester, '19_rythme_saisonnier');
+    await tester.tap(find.text('Progressif'));
+    await shot(tester, '19b_rythme_progressif');
+    semantics.dispose();
+  });
 }

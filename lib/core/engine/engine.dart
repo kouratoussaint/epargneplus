@@ -10,5 +10,6 @@ export 'engine_errors.dart';
 export 'ledger.dart';
 export 'metrics.dart';
 export 'replan.dart';
+export 'rhythm.dart';
 export 'schedule.dart';
 export 'simulation.dart';

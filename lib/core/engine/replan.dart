@@ -1,5 +1,6 @@
 import '../dates/civil_date.dart';
 import 'engine_errors.dart';
+import 'rhythm.dart';
 import 'schedule.dart';
 import 'simulation.dart';
 
@@ -14,6 +15,7 @@ class PlanSpec {
     required this.amount,
     this.targetDate,
     this.customDates,
+    this.rhythm = PlanRhythm.regular,
   });
 
   final SimulationMode mode;
@@ -26,6 +28,9 @@ class PlanSpec {
   final int amount;
   final CivilDate? targetDate;
   final List<CivilDate>? customDates;
+
+  /// Rythme de la version : conservé par les réajustements (progression reprise où elle en était).
+  final PlanRhythm rhythm;
 
   Schedule get schedule =>
       Schedule(frequency: frequency, firstDue: firstDue, anchorDay: anchorDay, customDates: customDates);
@@ -94,6 +99,7 @@ ReplanProposal replan({
         // Date cible dépassée : proposer une nouvelle date, jamais imposer un effort.
         throw WindowTooShortError(firstDue: firstDue, targetDate: td);
       }
+      final rhythm = current.rhythm.kind == RhythmKind.proportional ? PlanRhythm.regular : current.rhythm.shifted(idx);
       result = simulateAmount(
         SimulationInput(
           mode: SimulationMode.amount,
@@ -105,9 +111,13 @@ ReplanProposal replan({
           target: target,
           initial: safeNet,
           targetDate: td,
+          rhythm: rhythm,
         ),
       );
     case ReplanPolicy.keepAmount:
+      if (current.rhythm.isWeighted) {
+        throw const InvalidDateOrderError('Ce rythme se réajuste en conservant la date ou en personnalisant.');
+      }
       final idx = firstIndexAfter(current.schedule, asOf);
       final freq = current.frequency == Frequency.custom ? Frequency.monthly : current.frequency;
       final firstDue = current.frequency == Frequency.custom
@@ -123,6 +133,7 @@ ReplanProposal replan({
           target: target,
           initial: safeNet,
           periodic: current.amount,
+          rhythm: current.rhythm.kind == RhythmKind.proportional ? current.rhythm : PlanRhythm.regular,
         ),
       );
     case ReplanPolicy.custom:
@@ -152,6 +163,9 @@ ReplanProposal replan({
         final td = customTargetDate ?? current.targetDate ?? currentEnd;
         if (td == null) throw const InvalidDateOrderError('Indiquez un montant ou une date objectif.');
         if (td <= asOf && net < target) throw WindowTooShortError(firstDue: firstDue, targetDate: td);
+        final rhythm = !current.rhythm.isWeighted
+            ? PlanRhythm.regular
+            : (sameRhythm ? current.rhythm.shifted(firstIndexAfter(current.schedule, asOf)) : current.rhythm);
         result = simulateAmount(
           SimulationInput(
             mode: SimulationMode.amount,
@@ -162,6 +176,7 @@ ReplanProposal replan({
             target: target,
             initial: safeNet,
             targetDate: td,
+            rhythm: rhythm,
           ),
         );
       }

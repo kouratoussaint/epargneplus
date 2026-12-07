@@ -65,6 +65,14 @@ avec un peu de retard selon les économies de batterie d'Android. La liste des r
 Profil > Expérience : animations, transitions, sons (désactivés par défaut), vibrations, mode performances, montants
 masqués. La réduction des animations d'Android est toujours respectée.
 
+## Rythme des versements
+Dans « Nouveau projet » (étape 2) et dans le simulateur :
+- avec **Fixer une date**, choisissez **Régulier** (même montant), **Progressif** (petits montants au début, +2, 5 ou
+  10 % à chaque versement) ou **Saisonnier** (plus pendant vos mois forts, moitié ou pause pendant vos mois creux) ;
+- avec **Fixer un montant**, choisissez **Montant fixe** ou **Selon mes revenus** : une part (10 à 50 %) des revenus que
+  vous indiquez, identiques chaque mois ou différents selon les mois. Ces revenus ne sont jamais considérés comme garantis.
+L'aperçu montre les montants les plus bas et les plus hauts et un petit graphique ; le total tombe toujours juste.
+
 ## Budget du mois
 Sur l'Accueil, touchez **Budget du mois** :
 1. Indiquez ce qu'il vous reste pour épargner après vos dépenses essentielles, ou bien vos revenus et vos dépenses

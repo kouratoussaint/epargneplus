@@ -47,6 +47,9 @@ class PlanVersions extends Table {
   IntColumn get createdAt => integer()();
   TextColumn get reason => text()();
 
+  /// Rythme des versements (JSON, schéma v4) ; absent = régulier.
+  TextColumn get rhythm => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }

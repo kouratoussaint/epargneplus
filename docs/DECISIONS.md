@@ -63,6 +63,15 @@ Légende : 🔒 confidentialité · 💶 coûts · 📦 publication — à valid
 | B4 | « Versé ce mois » = solde de fin de mois − solde de fin du mois précédent (versements − retraits, annulations comprises), plafonné à la part pour le suivi. |
 | B5 | Schéma v3 : `budgets` (clé mois AAAA-MM) et `budget_allocations` (clé mois + projet, suppression en cascade avec le projet) ; sauvegarde v3, anciennes charges utiles complétées par des listes vides. |
 
+## Lot P1 — rythmes de versements
+| # | Décision |
+|---|---|
+| R1 | Progressif et saisonnier s'appliquent à « Fixer une date » (le moteur répartit le reste à épargner sur les versements selon des poids) ; « selon mes revenus » s'applique à « Fixer un montant » (montant = part des revenus déclarés du mois, la date en découle). Mode capital : régulier uniquement. |
+| R2 | Répartition pondérée exacte : méthode du plus fort reste par pas de 100 unités mineures, reliquat sur le dernier versement de poids non nul ; mois de pause = aucun versement prévu. Les coefficients saisonniers sont donc respectés à 100 FCFA près. |
+| R3 | Progressif : poids entiers (BigInt) w(k+1) = w(k) + w(k)·pas, calcul linéaire ; hausse limitée à 20 % par versement ; un réajustement reprend la progression au rang atteint (décalage enregistré). |
+| R4 | Revenus : saisis volontairement, jamais considérés comme garantis (mention dans l'aperçu et les hypothèses) ; tous nuls = refus explicite. |
+| R5 | Schéma v4 : colonne `rhythm` (JSON) dans `plan_versions` ; absence = régulier, donc les plans existants ne changent pas. |
+
 ## Mise à jour intégrée 🔒 📦
 | # | Décision |
 |---|---|

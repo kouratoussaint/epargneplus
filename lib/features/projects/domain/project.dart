@@ -111,6 +111,7 @@ class PlanVersion {
     required this.createdAt,
     required this.reason,
     required this.installments,
+    this.rhythm = PlanRhythm.regular,
   });
 
   final String id;
@@ -129,6 +130,7 @@ class PlanVersion {
   final DateTime createdAt;
   final String reason;
   final List<PlanInstallment> installments;
+  final PlanRhythm rhythm;
 
   CivilDate? get plannedEnd => installments.isEmpty ? null : installments.last.dueDate;
 
@@ -141,6 +143,7 @@ class PlanVersion {
     amount: amount,
     targetDate: targetDate,
     customDates: frequency == Frequency.custom ? installments.map((i) => i.dueDate).toList() : null,
+    rhythm: rhythm,
   );
 }
 
